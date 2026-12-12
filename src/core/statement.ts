@@ -161,8 +161,19 @@ export async function renderStatement(input: StatementInput): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
+/** تحويل data URL لـ Blob من غير fetch، عشان الـ CSP بيمنع connect-src لـ data:. */
+function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',');
+  const meta = dataUrl.slice(0, comma);
+  const mime = /:(.*?);/.exec(meta)?.[1] ?? 'image/png';
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
 export async function shareStatement(dataUrl: string, fileName: string): Promise<'shared' | 'downloaded'> {
-  const blob = await (await fetch(dataUrl)).blob();
+  const blob = dataUrlToBlob(dataUrl);
   const file = new File([blob], fileName, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {

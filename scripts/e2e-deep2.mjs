@@ -76,7 +76,7 @@ await page.getByRole('button', { name: 'رجوع' }).click();
 await page.waitForTimeout(500);
 
 // 3) مستحقات وخصومات
-await page.getByRole('button', { name: 'الإعدادات' }).click();
+await page.getByRole('button', { name: 'الإعدادات', exact: true }).first().click();
 await page.waitForTimeout(400);
 await page.getByRole('button', { name: /الخصومات والمستحقات/ }).click();
 await page.waitForTimeout(600);
@@ -98,7 +98,7 @@ await page.getByRole('button', { name: 'رجوع' }).click();
 await page.waitForTimeout(500);
 
 // 4) مصروف متكرر
-await page.getByRole('button', { name: 'المصاريف' }).click();
+await page.getByRole('button', { name: 'المصاريف', exact: true }).first().click();
 await page.waitForTimeout(500);
 await page.getByRole('tab', { name: 'متكررة شهريًا' }).click();
 await page.waitForTimeout(300);
@@ -111,7 +111,7 @@ await page.waitForTimeout(800);
 await shot('15-recurring');
 
 // 5) كشف الحساب كصورة
-await page.getByRole('button', { name: 'التقارير' }).click();
+await page.getByRole('button', { name: 'التقارير', exact: true }).first().click();
 await page.waitForTimeout(800);
 const downloadPromise = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
 await page.getByRole('button', { name: /شارك الكشف كصورة/ }).click();

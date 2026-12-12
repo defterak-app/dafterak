@@ -110,6 +110,7 @@ export function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => 
     }
     const ts = day === todayKey() ? Date.now() : new Date(`${day}T12:00:00`).getTime();
     if (monthly) {
+      // المتكرر بيتوزع على أيام الشهر في الحساب، فمش بنسجل مصروف كامل النهاردة كمان
       await addRecurring({
         profileId: profile?.id ?? null,
         type,
@@ -117,14 +118,6 @@ export function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => 
         dayOfMonth: new Date(ts).getDate(),
         note,
         startDay: day,
-      });
-      await addExpense({
-        profileId: profile?.id ?? null,
-        type,
-        amount: piasters,
-        note: `${note} (متكرر)`.trim(),
-        receipt,
-        ts,
       });
     } else {
       await addExpense({
@@ -208,7 +201,7 @@ export function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => 
         <input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} style={{ width: 22, height: 22 }} />
         <span className="col">
           <span style={{ fontWeight: 500 }}>مصروف متكرر شهري</span>
-          <span className="tiny muted">قسط أو باقة نت: بيتوزع على أيام الشهر في حساب الربح</span>
+          <span className="tiny muted">قسط أو باقة نت: بيتوزع على أيام الشهر لوحده، مش بيتسجل كمصروف كامل</span>
         </span>
       </label>
     </Sheet>

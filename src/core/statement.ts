@@ -78,13 +78,15 @@ export async function renderStatement(input: StatementInput): Promise<string> {
   ctx.font = '500 30px "Plex Arabic", sans-serif';
   ctx.fillText('صافي الربح', W - 108, 350);
 
-  ctx.fillStyle = input.period.net < 0 ? '#f87171' : '#34d399';
+  const netText = n(formatMoney(input.period.net, 'latin'));
   ctx.font = '700 96px "Plex Arabic", sans-serif';
-  ctx.fillText(`${n(formatMoney(input.period.net, 'latin'))}`, W - 108, 452);
+  const netWidth = ctx.measureText(netText).width;
+  ctx.fillStyle = input.period.net < 0 ? '#f87171' : '#34d399';
+  ctx.fillText(netText, W - 108, 452);
 
   ctx.fillStyle = '#8b9bb0';
   ctx.font = '500 26px "Plex Arabic", sans-serif';
-  ctx.fillText('جنيه', W - 108 - ctx.measureText(`${n(formatMoney(input.period.net, 'latin'))}`).width - 90, 452);
+  ctx.fillText('جنيه', W - 108 - netWidth - 16, 452);
 
   ctx.fillStyle = '#a7b6c9';
   ctx.font = '500 28px "Plex Arabic", sans-serif';

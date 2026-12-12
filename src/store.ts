@@ -46,6 +46,9 @@ let snapshot: AppSnapshot = {
 
 const listeners = new Set<() => void>();
 
+/** القفل بيفتح مرة واحدة في الجلسة، وأي تحميل جديد بيطلب الرقم تاني. */
+let sessionUnlocked = false;
+
 function emit() {
   for (const listener of listeners) listener();
 }
@@ -87,6 +90,7 @@ export async function refresh() {
   const settings = data.settingsRows[0] ?? (await ensureSettings(defaultSettings()));
   set({
     ready: true,
+    locked: settings.pinHash ? !sessionUnlocked : false,
     profiles: data.profiles.sort((a, b) => Number(b.active) - Number(a.active) || a.createdAt - b.createdAt),
     txns: data.txns,
     expenses: data.expenses,
@@ -123,10 +127,12 @@ export async function updateSettings(patch: Partial<Settings>) {
 }
 
 export function lockApp() {
+  sessionUnlocked = false;
   set({ locked: true });
 }
 
 export function unlockApp() {
+  sessionUnlocked = true;
   set({ locked: false });
 }
 

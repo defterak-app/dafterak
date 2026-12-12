@@ -1,0 +1,105 @@
+/* دفترك — نظام التصميم: متغيرات واحدة بتحكم كل الشاشات */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f5f9;
+  --bg-2: #e9eef5;
+  --surface: #ffffff;
+  --surface-2: #f5f8fb;
+  --surface-3: #eceff5;
+  --ink: #0b1220;
+  --ink-2: #46566b;
+  --ink-3: #7c8a9e;
+  --line: #e2e8f0;
+  --line-strong: #cfd8e5;
+
+  --brand: #0e7c5a;
+  --brand-ink: #ffffff;
+  --brand-soft: #e4f5ee;
+
+  /* معنى الألوان: أخضر ليّ، عنبري للشركة، أحمر للخصومات */
+  --mine: #0e9f6e;
+  --mine-soft: #e3f7ef;
+  --company: #b7791f;
+  --company-soft: #fdf3e0;
+  --danger: #c0392b;
+  --danger-soft: #fdecea;
+  --info: #1d4ed8;
+  --info-soft: #e8efff;
+
+  --shadow-1: 0 1px 2px rgba(11, 18, 32, 0.06);
+  --shadow-2: 0 10px 30px -16px rgba(11, 18, 32, 0.35);
+  --shadow-3: 0 24px 60px -24px rgba(11, 18, 32, 0.45);
+
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-full: 999px;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+
+  --tap: 52px;
+  --tabbar-h: 64px;
+  --max-w: 540px;
+
+  --font: 'Plex Arabic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --fs-36: 36px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #070c14;
+  --bg-2: #0b1220;
+  --surface: #101a29;
+  --surface-2: #162233;
+  --surface-3: #1d2b3f;
+  --ink: #f1f5fb;
+  --ink-2: #a7b6c9;
+  --ink-3: #7688a0;
+  --line: #1e2c3f;
+  --line-strong: #2a3a51;
+
+  --brand: #17a97a;
+  --brand-soft: #0f2a22;
+
+  --mine: #34d399;
+  --mine-soft: #0f2a24;
+  --company: #f0b445;
+  --company-soft: #2b2313;
+  --danger: #f87171;
+  --danger-soft: #2c1618;
+  --info: #7ba2ff;
+  --info-soft: #131f3a;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 30px -18px rgba(0, 0, 0, 0.8);
+  --shadow-3: 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

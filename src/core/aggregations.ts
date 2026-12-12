@@ -21,17 +21,6 @@ export const EMPTY_DAY = (day: DayKey): DaySummary => ({
   minutes: 0,
 });
 
-function byDay<T extends { day: DayKey; deletedAt: number | null }>(rows: T[]): Map<DayKey, T[]> {
-  const map = new Map<DayKey, T[]>();
-  for (const row of rows) {
-    if (row.deletedAt) continue;
-    const list = map.get(row.day);
-    if (list) list.push(row);
-    else map.set(row.day, [row]);
-  }
-  return map;
-}
-
 /** المبلغ اليومي من مصروف متكرر في يوم معين. */
 export function recurringDailyAmount(rec: RecurringExpense, day: DayKey): Piasters {
   if (!rec.active) return 0;

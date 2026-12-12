@@ -23,14 +23,15 @@ export function formatMoney(p: Piasters, numerals: NumeralStyle = 'latin', opts?
   const cents = abs % 100;
   const poundsStr = pounds.toLocaleString('en-US');
   const raw = showCents ? `${poundsStr}.${String(cents).padStart(2, '0')}` : poundsStr;
-  const withSign = neg ? `-${raw}` : raw;
+  // علامة السالب لازم تفضل على شمال الرقم حتى في سياق عربي من اليمين للشمال
+  const withSign = neg ? `\u200E-${raw}` : raw;
   return numerals === 'arabic' ? toArabicDigits(withSign) : withSign;
 }
 
 /** مبلغ مختصر للأرقام الكبيرة: 12,500 */
 export function formatMoneyShort(p: Piasters, numerals: NumeralStyle = 'latin'): string {
   const pounds = Math.round(Math.abs(p) / 100);
-  const sign = p < 0 ? '-' : '';
+  const sign = p < 0 ? '\u200E-' : '';
   const raw = `${sign}${pounds.toLocaleString('en-US')}`;
   return numerals === 'arabic' ? toArabicDigits(raw) : raw;
 }

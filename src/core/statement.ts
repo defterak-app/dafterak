@@ -99,8 +99,8 @@ export async function renderStatement(input: StatementInput): Promise<string> {
     { label: 'الدخل', value: formatMoney(input.period.income, 'latin'), color: '#34d399' },
     { label: 'المصاريف', value: formatMoney(input.period.expenses, 'latin'), color: '#f1f5fb' },
     { label: 'الخصومات', value: formatMoney(input.period.deductions, 'latin'), color: '#f87171' },
-    { label: 'ربح الساعة', value: formatMoney(input.period.perHour, 'latin'), color: '#f0b445' },
-    { label: 'ربح الكيلو', value: formatMoney(input.period.perKm, 'latin'), color: '#f0b445' },
+    { label: 'ربح الساعة', value: input.period.perHour ? formatMoney(input.period.perHour, 'latin') : '—', color: '#f0b445' },
+    { label: 'ربح الكيلو', value: input.period.perKm ? formatMoney(input.period.perKm, 'latin') : '—', color: '#f0b445' },
     {
       label: 'متوسط الأوردر',
       value: input.period.net < 0 ? '—' : formatMoney(input.period.perOrder, 'latin'),
@@ -135,9 +135,9 @@ export async function renderStatement(input: StatementInput): Promise<string> {
     ctx.fillText(
       `منها ${n(formatMoney(input.spreadExpenses, 'latin'))} مصاريف متكررة (قسط أو باقة) موزّعة على أيام الشهر`,
       W - 64,
-      listTop - 6,
+      listTop - 12,
     );
-    listTop += 44;
+    listTop += 66;
   }
 
   // أحسن الأيام: بس الأيام اللي طلعت ربح فعلًا

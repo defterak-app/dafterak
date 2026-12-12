@@ -660,3 +660,20 @@
   .screen { padding: 0; }
   body { background: #fff; }
 }
+
+/* اختيار المركبة في الأونبوردنج */
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.vehicle-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 360px) {
+  .vehicle-grid {
+    grid-template-columns: 1fr;
+  }
+}

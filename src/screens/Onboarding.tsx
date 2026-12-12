@@ -155,7 +155,7 @@ export default function OnboardingScreen() {
                     : 'ده بيحدد المصاريف اللي بتظهرلك.'}
                 </p>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: allowedVehicles.length === 1 ? '1fr' : '1fr 1fr', gap: 10 }}>
+              <div className={`vehicle-grid ${allowedVehicles.length === 1 ? 'is-single' : ''}`}>
                 {vehicleOptions(allowedVehicles).map((item, index, list) => (
                   <button
                     key={item.kind}

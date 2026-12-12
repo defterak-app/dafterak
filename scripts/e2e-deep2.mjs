@@ -73,10 +73,12 @@ await page.getByRole('button', { name: 'حفظ' }).click();
 await page.waitForTimeout(700);
 await shot('12-vehicle');
 await page.getByRole('button', { name: 'رجوع' }).click();
-await page.waitForTimeout(400);
+await page.waitForTimeout(500);
 
 // 3) مستحقات وخصومات
-await page.getByRole('button', { name: /مستحقات لسه جاية|مستحقات/ }).first().click();
+await page.getByRole('button', { name: 'الإعدادات' }).click();
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: /الخصومات والمستحقات/ }).click();
 await page.waitForTimeout(600);
 await shot('13-money-empty');
 await page.getByRole('button', { name: /سجّل مستحق جديد/ }).click();
@@ -93,7 +95,7 @@ await page.getByRole('button', { name: 'حفظ' }).click();
 await page.waitForTimeout(700);
 await shot('14-money');
 await page.getByRole('button', { name: 'رجوع' }).click();
-await page.waitForTimeout(300);
+await page.waitForTimeout(500);
 
 // 4) مصروف متكرر
 await page.getByRole('button', { name: 'المصاريف' }).click();

@@ -7,10 +7,12 @@ import {
 import { refresh, scopedRows, showToast, useApp } from '../store';
 import { Icon } from '../ui/icons';
 import { Confirm, EmptyState, ScreenHead } from '../ui/primitives';
+import { useNav } from '../App';
 import { DeductionSheet, SettlementSheet } from './forms';
 
 export default function MoneyScreen() {
   const state = useApp();
+  const nav = useNav();
   const numerals = state.settings.numerals;
   const today = todayKey();
   const scoped = scopedRows(state, state.settings.activeProfileId);
@@ -66,7 +68,7 @@ export default function MoneyScreen() {
 
   return (
     <>
-      <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه، والخصومات عليك" />
+      <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه، والخصومات عليك" onBack={() => nav.go('settings')} />
       <div className="screen">
         <div className="card">
           <div className="row-between">

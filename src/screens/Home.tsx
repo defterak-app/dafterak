@@ -249,7 +249,7 @@ export default function HomeScreen() {
               </span>
               <span className="row" style={{ gap: 6 }}>
                 <span className="num strong tone-company">{formatMoney(pendingReceivable, numerals)}</span>
-                <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+                <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
               </span>
             </div>
           </button>
@@ -387,7 +387,7 @@ export default function HomeScreen() {
                 <span className="tiny muted">العداد، الزيت، وتكلفة الكيلو</span>
               </span>
             </span>
-            <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+            <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </div>
         </button>
       </div>

@@ -123,7 +123,7 @@ export default function OnboardingScreen() {
                         {MODELS.find((m) => m.model === item.model)?.label} · {item.platform}
                       </span>
                     </span>
-                    <Icon name="chevron" size={18} style={{ transform: 'scaleX(-1)', marginInlineStart: 'auto', color: 'var(--ink-3)' }} />
+                    <Icon name="chevron" size={18} style={{ marginInlineStart: 'auto', color: 'var(--ink-3)' }} />
                   </button>
                 ))}
                 <button

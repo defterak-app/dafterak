@@ -146,7 +146,7 @@ export default function HistoryScreen({ day }: { day?: string }) {
                     <span className={`list-row-value num ${summary.net < 0 ? 'tone-danger' : 'tone-mine'}`}>
                       {formatMoney(summary.net, numerals)}
                     </span>
-                    <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+                    <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
                   </button>
                 ))}
               </div>

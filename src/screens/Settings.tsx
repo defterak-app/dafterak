@@ -167,7 +167,7 @@ export default function SettingsScreen() {
                 <span className="list-row-title">{profile.name}</span>
                 <span className="list-row-sub">{profile.platform} · {profile.rules.mode === 'percent' ? `${profile.rules.rateBp / 100}٪` : `${profile.rules.fixedFee / 100} جنيه`}</span>
               </span>
-              <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+              <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
             </button>
           ))}
           <button className="list-row" onClick={() => nav.go('profiles')}>
@@ -183,7 +183,7 @@ export default function SettingsScreen() {
               <span className="list-row-title">الخصومات والمستحقات</span>
               <span className="list-row-sub">خصومات المنصة، فلوس الكارت اللي لسه، وتسليم الكاش</span>
             </span>
-            <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+            <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
           <button className="list-row" onClick={() => nav.go('shifts')}>
             <span className="list-icon"><Icon name="shift" size={18} /></span>
@@ -191,7 +191,7 @@ export default function SettingsScreen() {
               <span className="list-row-title">الورديات</span>
               <span className="list-row-sub">ساعات الشغل وربح الساعة</span>
             </span>
-            <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+            <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
           <button className="list-row" onClick={() => nav.go('vehicle')}>
             <span className="list-icon"><Icon name="wrench" size={18} /></span>
@@ -199,7 +199,7 @@ export default function SettingsScreen() {
               <span className="list-row-title">المركبة والصيانة</span>
               <span className="list-row-sub">العداد، التذكيرات، وتكلفة الكيلو</span>
             </span>
-            <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+            <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
         </div>
 
@@ -250,7 +250,7 @@ export default function SettingsScreen() {
               <span className="list-row-title">{settings.pinHash ? 'تغيير الرقم السري' : 'اقفل التطبيق برقم سري'}</span>
               <span className="list-row-sub">{settings.pinHash ? 'مفعّل · ٤ خانات' : 'اختياري'}</span>
             </span>
-            <Icon name="chevron" size={16} style={{ transform: 'scaleX(-1)', color: 'var(--ink-3)' }} />
+            <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
           {settings.pinHash ? (
             <button

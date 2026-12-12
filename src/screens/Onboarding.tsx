@@ -156,7 +156,7 @@ export default function OnboardingScreen() {
                 </p>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: allowedVehicles.length === 1 ? '1fr' : '1fr 1fr', gap: 10 }}>
-                {vehicleOptions(allowedVehicles).map((item) => (
+                {vehicleOptions(allowedVehicles).map((item, index, list) => (
                   <button
                     key={item.kind}
                     className="card card-tight"
@@ -164,14 +164,21 @@ export default function OnboardingScreen() {
                       textAlign: 'start',
                       borderColor: vehicle === item.kind ? 'var(--brand)' : 'var(--line)',
                       boxShadow: vehicle === item.kind ? '0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent)' : undefined,
+                      // الكارت الأخير في قايمة فردية بياخد الصف كله عشان مفيش خانة فاضية
+                      gridColumn: list.length % 2 === 1 && index === list.length - 1 ? '1 / -1' : undefined,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
                     }}
                     onClick={() => setVehicle(item.kind)}
                   >
-                    <span className="list-icon" style={{ width: 40, height: 40, marginBottom: 8 }}>
+                    <span className="list-icon" style={{ width: 44, height: 44, flex: '0 0 auto' }}>
                       <Icon name={vehicleIcon(item.kind)} size={20} />
                     </span>
-                    <div style={{ fontWeight: 600 }}>{item.label}</div>
-                    <div className="tiny muted">{item.hint}</div>
+                    <span className="col" style={{ gap: 2 }}>
+                      <span style={{ fontWeight: 600 }}>{item.label}</span>
+                      <span className="tiny muted">{item.hint}</span>
+                    </span>
                   </button>
                 ))}
               </div>

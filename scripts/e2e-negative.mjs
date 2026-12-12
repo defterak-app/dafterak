@@ -58,7 +58,7 @@ await page.waitForTimeout(400);
 await page.getByRole('tab', { name: 'داكن' }).click();
 await page.waitForTimeout(300);
 await page.getByRole('button', { name: 'الرئيسية', exact: true }).first().click();
-await page.waitForTimeout(600);
+await page.waitForTimeout(7200);
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${OUT}/home-dark-390.png` });

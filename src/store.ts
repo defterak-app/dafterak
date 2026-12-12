@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { ensureSettings, loadAll, db } from './core/db';
-import { defaultSettings } from './core/presets';
+import { defaultSettings, vehiclesForPlatform } from './core/presets';
+import { updateProfile } from './core/repo';
 import type {
   Deduction, Expense, Maintenance, Profile, RecurringExpense, Settings, Settlement, Shift, Txn, Vehicle,
 } from './core/types';
@@ -107,6 +108,25 @@ export async function refresh() {
 
 export async function init() {
   await refresh();
+  await fixImpossibleVehicles();
+}
+
+/**
+ * لو ملف شغل متسجل بمركبة مش من مركبات منصته (زي عربية على طلبات)،
+ * بنصلّحها لأول مركبة مسموحة بدل ما نسيبه في تركيبة مستحيلة.
+ */
+async function fixImpossibleVehicles() {
+  let changed = false;
+  for (const profile of snapshot.profiles) {
+    const allowed = vehiclesForPlatform(profile.platform);
+    if (allowed.includes(profile.vehicle)) continue;
+    const next = allowed[0];
+    await updateProfile(profile.id, { vehicle: next });
+    const vehicle = snapshot.vehicles.find((v) => v.profileId === profile.id);
+    if (vehicle) await db.vehicles.put({ ...vehicle, kind: next, updatedAt: Date.now() });
+    changed = true;
+  }
+  if (changed) await refresh();
 }
 
 export function applyTheme(settings: Settings) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DAY_NAMES_FULL } from '../core/dates';
 import { formatMoney, parsePoundsToPiasters } from '../core/money';
-import { MODELS, PROFILE_COLORS, VEHICLES } from '../core/presets';
+import { MODELS, PROFILE_COLORS, vehicleOptions, vehiclesForPlatform } from '../core/presets';
 import type { CutMode, IncomeModel, Profile, ProfileRules, VehicleKind } from '../core/types';
 import { archiveProfile, createProfile, restoreProfile, updateProfile } from '../core/repo';
 import { refresh, showToast, updateSettings, useApp } from '../store';
@@ -203,19 +203,34 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: طلبات موتوسيكل" />
       </Field>
       <Field label="المنصة أو الشركة">
-        <input className="input" value={platform} onChange={(e) => setPlatform(e.target.value)} placeholder="مثال: طلبات" />
+        <input
+          className="input"
+          value={platform}
+          onChange={(e) => {
+            const nextPlatform = e.target.value;
+            setPlatform(nextPlatform);
+            const allowed = vehiclesForPlatform(nextPlatform);
+            if (!allowed.includes(vehicle)) setVehicle(allowed[0]);
+          }}
+          placeholder="مثال: طلبات"
+        />
       </Field>
 
       <div className="field">
         <span className="field-label">المركبة</span>
         <div className="chip-row wrap">
-          {VEHICLES.map((item) => (
+          {vehicleOptions(vehiclesForPlatform(platform || name)).map((item) => (
             <button key={item.kind} type="button" className={`chip ${vehicle === item.kind ? 'is-active' : ''}`} onClick={() => setVehicle(item.kind)}>
               <Icon name={vehicleIcon(item.kind)} size={14} />
               {item.label}
             </button>
           ))}
         </div>
+        {vehiclesForPlatform(platform || name).length < 4 ? (
+          <span className="field-hint">
+            {(platform || name || 'المنصة')} بتشتغل بـ{vehicleOptions(vehiclesForPlatform(platform || name)).map((v) => v.label).join(' أو ')}.
+          </span>
+        ) : null}
       </div>
 
       <div className="field">

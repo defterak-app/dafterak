@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MODELS, PRESETS, PROFILE_COLORS, VEHICLES, type Preset } from '../core/presets';
+import { MODELS, PRESETS, PROFILE_COLORS, vehicleOptions, vehiclesForPreset, type Preset } from '../core/presets';
 import { formatMoney, parsePoundsToPiasters } from '../core/money';
 import type { CutMode, IncomeModel, ProfileRules, VehicleKind } from '../core/types';
 import { createProfile } from '../core/repo';
@@ -69,6 +69,7 @@ export default function OnboardingScreen() {
   }
 
   const modelInfo = MODELS.find((m) => m.model === model);
+  const allowedVehicles = vehiclesForPreset(preset);
   const ruleLabelText = model === 'company_cash' ? 'حقي في الأوردر' : model === 'commission' ? 'عمولة المنصة' : '';
 
   return (
@@ -120,7 +121,8 @@ export default function OnboardingScreen() {
                     <span className="col" style={{ gap: 2 }}>
                       <span style={{ fontWeight: 600 }}>{item.label}</span>
                       <span className="tiny muted">
-                        {MODELS.find((m) => m.model === item.model)?.label} · {item.platform}
+                        {MODELS.find((m) => m.model === item.model)?.label} ·{' '}
+                        {vehicleOptions(vehiclesForPreset(item)).map((v) => v.label).join(' · ')}
                       </span>
                     </span>
                     <Icon name="chevron" size={18} style={{ marginInlineStart: 'auto', color: 'var(--ink-3)' }} />
@@ -147,10 +149,14 @@ export default function OnboardingScreen() {
             <>
               <div>
                 <div className="topbar-title" style={{ fontSize: 24 }}>بتروح الشغل بإيه؟</div>
-                <p className="muted tiny" style={{ marginTop: 6 }}>ده بيحدد المصاريف اللي بتظهرلك.</p>
+                <p className="muted tiny" style={{ marginTop: 6 }}>
+                  {allowedVehicles.length === 1
+                    ? `${preset?.label ?? 'المنصة'} بتشتغل بـ${vehicleOptions(allowedVehicles)[0].label} بس.`
+                    : 'ده بيحدد المصاريف اللي بتظهرلك.'}
+                </p>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                {VEHICLES.map((item) => (
+              <div style={{ display: 'grid', gridTemplateColumns: allowedVehicles.length === 1 ? '1fr' : '1fr 1fr', gap: 10 }}>
+                {vehicleOptions(allowedVehicles).map((item) => (
                   <button
                     key={item.kind}
                     className="card card-tight"

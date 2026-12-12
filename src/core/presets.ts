@@ -165,3 +165,37 @@ export function defaultSettings(): Settings {
     schemaVersion: 1,
   };
 }
+
+/**
+ * كل منصة ليها المركبات اللي بتشتغل بيها فعلاً.
+ * المنصة غير المعروفة بتاخد الكل، لأن المستخدم هو اللي عارف شغله.
+ */
+const PLATFORM_VEHICLES: { match: RegExp; vehicles: VehicleKind[] }[] = [
+  { match: /أوبر|uber/i, vehicles: ['car', 'motorcycle'] },
+  {
+    match: /طلبات|talabat|deliveroo|elmenus|breadfast|أوتلوب|otlob|مطعم|restaurant|food/i,
+    vehicles: ['motorcycle', 'bike', 'walk'],
+  },
+  {
+    match: /توصيل|دليفري|delivery|courier|شحن|بريد/i,
+    vehicles: ['car', 'motorcycle', 'bike', 'walk'],
+  },
+];
+
+export const ALL_VEHICLES: VehicleKind[] = ['car', 'motorcycle', 'bike', 'walk'];
+
+export function vehiclesForPlatform(platform: string): VehicleKind[] {
+  const name = (platform || '').trim();
+  if (!name) return ALL_VEHICLES;
+  const hit = PLATFORM_VEHICLES.find((row) => row.match.test(name));
+  return hit ? hit.vehicles : ALL_VEHICLES;
+}
+
+export function vehiclesForPreset(preset: Preset | null | undefined): VehicleKind[] {
+  if (!preset) return ALL_VEHICLES;
+  return vehiclesForPlatform(preset.platform);
+}
+
+export function vehicleOptions(vehicles: VehicleKind[]) {
+  return VEHICLES.filter((item) => vehicles.includes(item.kind));
+}

@@ -178,11 +178,11 @@ export default function ReportsScreen() {
               </div>
               <div className="kpi-row" style={{ marginTop: 14 }}>
                 <div className="kpi">
-                  <span className="kpi-value tone-mine">{formatMoney(summary.perHour, numerals)}</span>
+                  <span className="kpi-value tone-mine">{summary.perHour ? formatMoney(summary.perHour, numerals) : '—'}</span>
                   <span className="kpi-label">ربح الساعة</span>
                 </div>
                 <div className="kpi">
-                  <span className="kpi-value">{formatMoney(summary.perKm, numerals)}</span>
+                  <span className="kpi-value">{summary.perKm ? formatMoney(summary.perKm, numerals) : '—'}</span>
                   <span className="kpi-label">ربح الكيلو</span>
                 </div>
                 <div className="kpi">
@@ -195,6 +195,13 @@ export default function ReportsScreen() {
                 </div>
               </div>
             </div>
+
+            {(!summary.perHour || !summary.perKm) ? (
+              <p className="tiny muted">
+                {!summary.perHour ? 'ربح الساعة محتاج وردية مسجلة (أو وقت لكل أوردر). ' : ''}
+                {!summary.perKm ? 'ربح الكيلو محتاج مسافة مسجلة مع الأوردر.' : ''}
+              </p>
+            ) : null}
 
             <div className="card">
               <div className="row-between" style={{ marginBottom: 10 }}>

@@ -167,9 +167,10 @@ export function summarizePeriod(
   }
   expenses += recurringTotal(input.recurring, days);
 
+  const nowTs = Date.now();
   const shiftMinutes = shifts
-    .filter((s) => !s.deletedAt && s.endAt != null && daySet.has(dayKeySafe(s.startAt)))
-    .reduce((sum, s) => sum + Math.max(0, ((s.endAt as number) - s.startAt) / 60000), 0);
+    .filter((s) => !s.deletedAt && daySet.has(dayKeySafe(s.startAt)))
+    .reduce((sum, s) => sum + Math.max(0, ((s.endAt ?? nowTs) - s.startAt) / 60000), 0);
 
   // لو مفيش ورديات مسجلة، نستخدم دقايق الأوردرات كتقدير
   const minutes = shiftMinutes > 0 ? shiftMinutes : txnMinutes;

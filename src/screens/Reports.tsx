@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  compareProfiles, insights, summarizeDay, summarizePeriod, weekRange, monthRange,
+  compareProfiles, insights, recurringTotal, summarizeDay, summarizePeriod, weekRange, monthRange,
 } from '../core/aggregations';
 import { DAY_NAMES, addDays, formatDayShort, monthLabel, todayKey } from '../core/dates';
 import { formatMoney, formatPercent } from '../core/money';
@@ -71,8 +71,10 @@ export default function ReportsScreen() {
   );
 
   const tips = useMemo(() => insights(days, numerals), [days, numerals]);
-  const bestDay = useMemo(() => [...days].filter((d) => d.orders > 0).sort((a, b) => b.net - a.net)[0] ?? null, [days]);
+  const spreadExpenses = useMemo(() => recurringTotal(scoped.recurring, days.map((d) => d.day)), [scoped.recurring, days]);
+  const bestDay = useMemo(() => [...days].filter((d) => d.orders > 0 && d.net > 0).sort((a, b) => b.net - a.net)[0] ?? null, [days]);
   const worstDay = useMemo(() => [...days].filter((d) => d.orders > 0).sort((a, b) => a.net - b.net)[0] ?? null, [days]);
+  const hasWorkingDay = useMemo(() => days.some((d) => d.orders > 0), [days]);
 
   async function share() {
     setBusy(true);
@@ -84,6 +86,7 @@ export default function ReportsScreen() {
         days,
         numerals,
         profileName: profile?.name ?? 'كل الشغل',
+        spreadExpenses,
       });
       const result = await shareStatement(dataUrl, statementFileName(from));
       showToast(result === 'shared' ? 'الكشف جاهز للمشاركة' : 'اتحمّل الكشف على جهازك');
@@ -103,6 +106,7 @@ export default function ReportsScreen() {
         days,
         numerals,
         profileName: profile?.name ?? 'كل الشغل',
+        spreadExpenses,
       });
       openPrintView(dataUrl);
     } catch {
@@ -186,7 +190,7 @@ export default function ReportsScreen() {
                   <span className="kpi-label">ربح الكيلو</span>
                 </div>
                 <div className="kpi">
-                  <span className="kpi-value">{formatMoney(summary.perOrder, numerals)}</span>
+                  <span className="kpi-value">{summary.net < 0 ? '—' : formatMoney(summary.perOrder, numerals)}</span>
                   <span className="kpi-label">متوسط الأوردر</span>
                 </div>
                 <div className="kpi">
@@ -244,6 +248,14 @@ export default function ReportsScreen() {
                   <span className="stat-label">أضعف يوم</span>
                   <span className="stat-value num" style={{ fontSize: 18 }}>{formatMoney(worstDay.net, numerals)}</span>
                   <span className="stat-sub">{formatDayShort(worstDay.day, numerals)}</span>
+                </div>
+              </div>
+            ) : hasWorkingDay && worstDay ? (
+              <div className="alert alert-company">
+                <Icon name="info" size={18} style={{ flex: '0 0 auto', marginTop: 1 }} />
+                <div>
+                  مفيش يوم رابح في الفترة دي. أقل خسارة كانت {formatMoney(worstDay.net, numerals)} جنيه يوم{' '}
+                  {formatDayShort(worstDay.day, numerals)}.
                 </div>
               </div>
             ) : null}

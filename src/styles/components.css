@@ -441,7 +441,7 @@
   padding-bottom: env(safe-area-inset-bottom);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 99%, transparent);
   backdrop-filter: blur(18px);
   border-top: 1px solid var(--line);
 }
@@ -473,7 +473,7 @@
 /* الزر العائم */
 .fab {
   position: fixed;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 20px);
   left: max(16px, calc(50vw - var(--max-w) / 2 + 16px));
   z-index: 40;
   height: 60px;
@@ -486,7 +486,7 @@
   gap: var(--s-2);
   font-size: var(--fs-16);
   font-weight: 600;
-  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--brand) 70%, transparent), var(--shadow-2);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--brand) 30%, transparent);
   transition: transform 0.15s var(--ease);
 }
 .fab:active { transform: scale(0.96); }

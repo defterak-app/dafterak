@@ -9,6 +9,8 @@ export interface StatementInput {
   days: DaySummary[];
   numerals: 'latin' | 'arabic';
   profileName: string;
+  /** المصاريف المتكررة اللي اتوزعت على أيام الفترة. */
+  spreadExpenses?: number;
 }
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -99,7 +101,11 @@ export async function renderStatement(input: StatementInput): Promise<string> {
     { label: 'الخصومات', value: formatMoney(input.period.deductions, 'latin'), color: '#f87171' },
     { label: 'ربح الساعة', value: formatMoney(input.period.perHour, 'latin'), color: '#f0b445' },
     { label: 'ربح الكيلو', value: formatMoney(input.period.perKm, 'latin'), color: '#f0b445' },
-    { label: 'متوسط الأوردر', value: formatMoney(input.period.perOrder, 'latin'), color: '#a7b6c9' },
+    {
+      label: 'متوسط الأوردر',
+      value: input.period.net < 0 ? '—' : formatMoney(input.period.perOrder, 'latin'),
+      color: '#a7b6c9',
+    },
   ];
 
   const gridTop = 580;
@@ -121,19 +127,35 @@ export async function renderStatement(input: StatementInput): Promise<string> {
     ctx.fillText(n(cell.value), x + cellW - 24, y + 108);
   });
 
-  // أحسن الأيام
-  const activeDays = input.days.filter((d) => d.orders > 0);
-  const best = [...activeDays].sort((a, b) => b.net - a.net).slice(0, 3);
+  let listTop = gridTop + 2 * (cellH + 16) + 40;
 
-  const listTop = gridTop + 2 * (cellH + 16) + 40;
+  if (input.spreadExpenses && input.spreadExpenses > 0) {
+    ctx.fillStyle = '#8b9bb0';
+    ctx.font = '500 26px "Plex Arabic", sans-serif';
+    ctx.fillText(
+      `منها ${n(formatMoney(input.spreadExpenses, 'latin'))} مصاريف متكررة (قسط أو باقة) موزّعة على أيام الشهر`,
+      W - 64,
+      listTop - 6,
+    );
+    listTop += 44;
+  }
+
+  // أحسن الأيام: بس الأيام اللي طلعت ربح فعلًا
+  const activeDays = input.days.filter((d) => d.orders > 0);
+  const best = [...activeDays].filter((d) => d.net > 0).sort((a, b) => b.net - a.net).slice(0, 3);
+
   ctx.fillStyle = '#f1f5fb';
   ctx.font = '600 34px "Plex Arabic", sans-serif';
   ctx.fillText('أحسن أيامك', W - 64, listTop);
 
-  if (best.length === 0) {
+  if (activeDays.length === 0) {
     ctx.fillStyle = '#8b9bb0';
     ctx.font = '500 28px "Plex Arabic", sans-serif';
     ctx.fillText('مفيش أيام شغل في الفترة دي', W - 64, listTop + 56);
+  } else if (best.length === 0) {
+    ctx.fillStyle = '#8b9bb0';
+    ctx.font = '500 28px "Plex Arabic", sans-serif';
+    ctx.fillText('مفيش يوم رابح في الفترة دي', W - 64, listTop + 56);
   } else {
     best.forEach((day, index) => {
       const y = listTop + 70 + index * 74;

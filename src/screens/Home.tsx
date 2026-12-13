@@ -63,8 +63,8 @@ export default function HomeScreen() {
     const settlements = state.settlements.filter((s) => !s.deletedAt && debtProfiles.includes(s.profileId));
     return debtStatus({ txns: rows, settlements, limit: 0, today }).owed;
   }, [profile, profiles, state.txns, state.settlements, today]);
-  // في نموذج الدين فلوسه اللي في إيده ناقص اللي عليه للمنصة.
-  const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash - allDebt;
+  // فلوسه هو: الكاش اللي في إيده + رصيد المحفظة − كاش الشركة − اللي عليه للمنصات.
+  const myCashShown = totals.myCash + totals.walletBalance - allDebt - (isDebt ? debt.owed : 0);
   // نموذج المحفظة: الرسم اتخصم النهاردة كام من الرصيد
   const walletSpentToday = useMemo(
     () => scoped.txns.reduce((sum, t) => (t.deletedAt || t.day !== today ? sum : sum + txnMath(t).walletDelta), 0),

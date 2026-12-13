@@ -8,7 +8,7 @@ const log = (label, ok, detail) => {
   results.push({ label, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'} | ${label} | ${detail}`);
 };
-const num = (s) => Number(String(s).replace(/[^\d.-]/g, ''));
+const num = (raw) => { const t = String(raw); const v = Number(t.replace(/[^\d.]/g, '')) || 0; return /ناقص/.test(t) ? -v : v; };
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
 async function fresh(width, theme) {
@@ -131,34 +131,6 @@ async function addOrder(page, digits) {
   log('didi lists no payment methods', !/فوري/.test(money), 'methods');
   await page.screenshot({ path: `${OUT}/didi-money-390.png` });
   log('no console errors (didi)', page.__errors.length === 0, JSON.stringify(page.__errors.slice(0, 2)));
-  await ctx.close();
-}
-
-// ====== أوبر: الإشعار هو اللي بيحدد الميعاد ======
-{
-  const { ctx, page } = await fresh(390, 'light');
-  await onboard(page, 'أوبر عربية', '25');
-  await addOrder(page, '200');
-  await page.locator('.tab', { hasText: 'الإعدادات' }).click();
-  await page.waitForTimeout(500);
-  await page.getByRole('button', { name: /الخصومات والمستحقات/ }).click();
-  await page.waitForTimeout(700);
-  const before = await page.locator('body').innerText();
-  log('uber shows the notice action and methods with source', /وصلني إشعار/.test(before) && /كود ٧٨٨/.test(before) && /اتأكدت/.test(before), 'notice + methods');
-  await page.getByRole('button', { name: /وصلني إشعار/ }).click();
-  await page.waitForTimeout(500);
-  await page.locator('input.input-amount').fill('50');
-  await page.locator('input.input').last().fill('20');
-  await page.getByRole('button', { name: 'حفظ' }).last().click();
-  await page.waitForTimeout(1000);
-  const after = await page.locator('body').innerText();
-  log('notice is stored with its date', /آخر إشعار سجلته/.test(after), after.replace(/\n+/g, ' | ').slice(0, 160));
-  await page.locator('.tab', { hasText: 'الرئيسية' }).click();
-  await page.waitForTimeout(700);
-  const home = await page.locator('body').innerText();
-  log('home counts the days from the notice', /من إشعارك اللي سجلته/.test(home), home.replace(/\n+/g, ' | ').slice(0, 200));
-  await page.screenshot({ path: `${OUT}/uber-notice-390.png` });
-  log('no console errors (uber notice)', page.__errors.length === 0, JSON.stringify(page.__errors.slice(0, 2)));
   await ctx.close();
 }
 

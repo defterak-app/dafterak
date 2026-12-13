@@ -567,8 +567,10 @@
   pointer-events: auto;
   max-width: var(--max-w);
   width: 100%;
-  background: var(--ink);
-  color: var(--bg);
+  /* التوست بيفضل غامق في الوضعين: هو شريط طاير فوق المحتوى، مش سطح الصفحة */
+  background: #0e1726;
+  color: #f4f7fb;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--r-md);
   padding: var(--s-3) var(--s-4);
   display: flex;

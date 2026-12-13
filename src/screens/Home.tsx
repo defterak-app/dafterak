@@ -51,6 +51,8 @@ export default function HomeScreen() {
     [scoped, ceiling, today],
   );
   const heroValue = isDebt ? debt.owed : totals.companyOwed;
+  // في نموذج الدين فلوسه اللي في إيده ناقص اللي عليه للمنصة.
+  const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash;
   const ceilingRatio = ceiling > 0 ? (isDebt ? debt.owed / ceiling : totals.companyOwed / ceiling) : 0;
   const goalRatio = goal > 0 ? day.income / goal : 0;
   const closed = state.settings.closedDays.includes(today);
@@ -58,6 +60,7 @@ export default function HomeScreen() {
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [deductionOpen, setDeductionOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteKind, setDeleteKind] = useState<'txn' | 'expense'>('txn');
@@ -150,8 +153,8 @@ export default function HomeScreen() {
                 كارت لسه عندهم <span className="num strong">{formatMoneyLabel(totals.receivablePending, numerals)}</span>
                 {debt.owed > 0 ? (
                   <>
-                    {' '}· الحساب بالسالب{' '}
-                    <span className="num strong tone-danger">{formatMoneyLabel(debt.balance, numerals)}</span>
+                    {' '}· عليك{' '}
+                    <span className="num strong tone-danger">{formatMoney(debt.owed, numerals)}</span>
                   </>
                 ) : (
                   <> · حسابك معاهم مظبوط</>
@@ -271,8 +274,8 @@ export default function HomeScreen() {
           />
           <Stat
             label="اللي بتاعي"
-            value={formatMoneyLabel(totals.myCash, numerals)}
-            tone={totals.myCash < 0 ? 'danger' : 'mine'}
+            value={formatMoneyLabel(myCashShown, numerals)}
+            tone={myCashShown < 0 ? 'danger' : 'mine'}
             icon="wallet"
           />
         </div>
@@ -300,7 +303,9 @@ export default function HomeScreen() {
           {[
             { label: 'مصروف', icon: 'wallet', onClick: () => setExpenseOpen(true) },
             { label: 'خصم', icon: 'minus', onClick: () => setDeductionOpen(true) },
-            { label: 'تسليم كاش', icon: 'handover', onClick: () => setHandoverOpen(true) },
+            isDebt
+              ? { label: 'دفعت للمنصة', icon: 'handover', onClick: () => setPaymentOpen(true) }
+              : { label: 'تسليم كاش', icon: 'handover', onClick: () => setHandoverOpen(true) },
             { label: 'وردية', icon: 'shift', onClick: () => nav.go('shifts') },
           ].map((action) => (
             <button
@@ -435,6 +440,7 @@ export default function HomeScreen() {
       <ExpenseSheet open={expenseOpen} onClose={() => setExpenseOpen(false)} />
       <DeductionSheet open={deductionOpen} onClose={() => setDeductionOpen(false)} />
       <SettlementSheet open={handoverOpen} kind="handover" onClose={() => setHandoverOpen(false)} />
+      <SettlementSheet open={paymentOpen} kind="platform_payment" onClose={() => setPaymentOpen(false)} />
 
       <Sheet
         open={closeOpen}

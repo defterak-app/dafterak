@@ -101,6 +101,7 @@ export function convertV1Backup(raw: V1Backup, now = Date.now()): { data: Backup
     model: 'company_cash',
     color: '#7C5CFF',
     rules: {
+      cashModel: 'custody',
       mode: 'fixed',
       fixedFee: defaultFee,
       rateBp: 0,

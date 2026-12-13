@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { MODELS, PRESETS, PROFILE_COLORS, vehicleOptions, vehiclesForPreset, type Preset } from '../core/presets';
+import { CASH_MODELS, MODELS, PRESETS, PROFILE_COLORS, ceilingHint, ceilingLabel, vehicleOptions, vehiclesForPreset, type Preset } from '../core/presets';
 import { formatMoney, parsePoundsToPiasters } from '../core/money';
-import type { CutMode, IncomeModel, ProfileRules, VehicleKind } from '../core/types';
+import type { CashModel, CutMode, IncomeModel, ProfileRules, VehicleKind } from '../core/types';
 import { createProfile } from '../core/repo';
 import { refresh, updateSettings } from '../store';
 import { Icon, vehicleIcon } from '../ui/icons';
@@ -17,6 +17,7 @@ export default function OnboardingScreen() {
   const [mode, setMode] = useState<CutMode>('fixed');
   const [feeText, setFeeText] = useState('');
   const [rateText, setRateText] = useState('');
+  const [cashModel, setCashModel] = useState<CashModel>('custody');
   const [ceilingText, setCeilingText] = useState('');
   const [goalText, setGoalText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -28,6 +29,7 @@ export default function OnboardingScreen() {
       setPlatform(next.platform);
       setVehicle(next.vehicle);
       setModel(next.model);
+      setCashModel(next.rules.cashModel);
       setMode(next.rules.mode);
       setFeeText(next.rules.fixedFee ? String(next.rules.fixedFee / 100) : '');
       setRateText(next.rules.rateBp ? String(next.rules.rateBp / 100) : '');
@@ -36,6 +38,8 @@ export default function OnboardingScreen() {
     } else {
       setName('شغلي');
       setPlatform('');
+      setModel('company_cash');
+      setCashModel('custody');
       setMode('fixed');
       setFeeText('');
       setRateText('');
@@ -48,6 +52,7 @@ export default function OnboardingScreen() {
   async function finish() {
     setSaving(true);
     const rules: ProfileRules = {
+      cashModel,
       mode,
       fixedFee: mode === 'fixed' ? parsePoundsToPiasters(feeText) ?? 0 : 0,
       rateBp: mode === 'percent' ? Math.round((Number(rateText.replace(',', '.')) || 0) * 100) : 0,
@@ -252,8 +257,26 @@ export default function OnboardingScreen() {
               ) : null}
 
               <div className="stat-grid">
+                {!preset ? (
+                  <div className="field">
+                    <span className="field-label">الكاش اللي في إيدك بتاع مين؟</span>
+                    <div className="chip-row wrap">
+                      {CASH_MODELS.map((item) => (
+                        <button
+                          key={item.value}
+                          type="button"
+                          className={`chip ${cashModel === item.value ? 'is-active' : ''}`}
+                          onClick={() => setCashModel(item.value)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="field-hint">{ceilingHint(cashModel)}</span>
+                  </div>
+                ) : null}
                 <div className="field">
-                  <span className="field-label">سقف كاش الشركة</span>
+                  <span className="field-label">{ceilingLabel(cashModel)}</span>
                   <input
                     className="input num"
                     inputMode="decimal"
@@ -275,7 +298,11 @@ export default function OnboardingScreen() {
               </div>
               {(ceilingText || goalText) ? (
                 <p className="tiny muted">
-                  {ceilingText ? `هنقولك أول ما كاش الشركة يوصل ${formatMoney(parsePoundsToPiasters(ceilingText) ?? 0)} جنيه. ` : ''}
+                  {ceilingText
+                    ? (cashModel === 'debt'
+                      ? `هنقولك أول ما اللي عليك يوصل ${formatMoney(parsePoundsToPiasters(ceilingText) ?? 0)} جنيه. `
+                      : `هنقولك أول ما كاش الشركة يوصل ${formatMoney(parsePoundsToPiasters(ceilingText) ?? 0)} جنيه. `)
+                    : ''}
                   {goalText ? `وهدفك اليومي ${formatMoney(parsePoundsToPiasters(goalText) ?? 0)} جنيه.` : ''}
                 </p>
               ) : null}

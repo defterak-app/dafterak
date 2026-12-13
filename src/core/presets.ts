@@ -1,5 +1,5 @@
 import type {
-  ExpenseType, IncomeModel, ProfileRules, Settings, VehicleKind,
+  CashModel, ExpenseType, IncomeModel, ProfileRules, Settings, VehicleKind,
 } from './types';
 
 export const VEHICLES: { kind: VehicleKind; label: string }[] = [
@@ -62,6 +62,7 @@ export const BASE_RULES: ProfileRules = {
   mode: 'fixed',
   fixedFee: 0,
   rateBp: 0,
+  cashModel: 'custody',
   cashCeiling: 0,
   dailyGoal: 0,
   settlementDay: 0,
@@ -90,7 +91,7 @@ export const PRESETS: Preset[] = [
     vehicle: 'car',
     model: 'commission',
     color: '#1F6FEB',
-    rules: { ...BASE_RULES, mode: 'percent', rateBp: 2500, cashCeiling: 250000, dailyGoal: 60000 },
+    rules: { ...BASE_RULES, cashModel: 'debt', mode: 'percent', rateBp: 2500, cashCeiling: 250000, dailyGoal: 60000 },
   },
   {
     id: 'uber-moto',
@@ -99,7 +100,7 @@ export const PRESETS: Preset[] = [
     vehicle: 'motorcycle',
     model: 'commission',
     color: '#1F6FEB',
-    rules: { ...BASE_RULES, mode: 'percent', rateBp: 2500, cashCeiling: 200000, dailyGoal: 45000 },
+    rules: { ...BASE_RULES, cashModel: 'debt', mode: 'percent', rateBp: 2500, cashCeiling: 200000, dailyGoal: 45000 },
   },
   {
     id: 'talabat-moto',
@@ -163,6 +164,41 @@ export function defaultSettings(): Settings {
  * كل منصة ليها المركبات اللي بتشتغل بيها فعلاً.
  * المنصة غير المعروفة بتاخد الكل، لأن المستخدم هو اللي عارف شغله.
  */
+/**
+ * المنصات اللي بتحاسب بنظام «الكاش فلوسي وأنا اللي عليّ فلوس للمنصة».
+ * أوبر وأمثالها: بياخد الأجرة كلها كاش، وبعدين عليه حق المنصة،
+ * والكارت بيتخصم منه أوتوماتيك، ولو الحساب بقى بالسالب بيقف لحد ما يسدد.
+ */
+const PLATFORM_DEBT = /أوبر|uber|كريم|careem|ديدي|didi|إن درايف|indrive|سويڤل|swvl/i;
+
+export function cashModelForPlatform(platform: string, model?: IncomeModel): CashModel {
+  if (PLATFORM_DEBT.test(platform)) return 'debt';
+  if (model === 'commission') return 'debt';
+  return 'custody';
+}
+
+/** الاختيار اللي المستخدم بيفهمه من غير شرح: الكاش بتاع مين. */
+export const CASH_MODELS: { value: CashModel; label: string }[] = [
+  { value: 'custody', label: 'كاش الشركة معايا وأسلّمه' },
+  { value: 'debt', label: 'فلوسي وأنا اللي بدفع للمنصة' },
+];
+
+/** اسم الحد بيتغير حسب مين صاحب الكاش. */
+export function ceilingLabel(cashModel: CashModel): string {
+  return cashModel === 'debt' ? 'أقصى مبلغ عليّ (الحد اللي بيوقف الحساب)' : 'أقصى كاش شركة معايا';
+}
+
+export function ceilingHint(cashModel: CashModel): string {
+  return cashModel === 'debt'
+    ? 'لو اللي عليك وصل الرقم ده، المنصة بتوقف الحساب وتبعتلك إشعار، ومعاك ٣ أيام تسدد.'
+    : 'لو كاش الشركة عدّى الرقم ده، التطبيق ينبهك تسلّم.';
+}
+
+/** هل المنصة دي بتاعت «عليّ فلوس»؟ */
+export function isDebtPlatform(platform: string): boolean {
+  return PLATFORM_DEBT.test(platform);
+}
+
 const PLATFORM_VEHICLES: { match: RegExp; vehicles: VehicleKind[] }[] = [
   { match: /أوبر|uber/i, vehicles: ['car', 'motorcycle'] },
   {

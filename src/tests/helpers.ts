@@ -65,6 +65,7 @@ export function profile(over: Partial<Profile> = {}): Profile {
     createdAt: 0,
     updatedAt: 0,
     rules: {
+      cashModel: 'custody',
       mode: 'fixed',
       fixedFee: 500,
       rateBp: 0,

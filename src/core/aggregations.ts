@@ -90,6 +90,7 @@ export function ledgerTotals(input: {
 }): LedgerTotals {
   let cashOnHand = 0;
   let companyOwed = 0;
+  let debtOwed = 0;
   let receivablePending = 0;
 
   for (const txn of input.txns) {
@@ -98,6 +99,7 @@ export function ledgerTotals(input: {
     const math = txnMath(txn);
     cashOnHand += math.cashDelta;
     companyOwed += math.companyCashDelta;
+    debtOwed += math.debtDelta;
     receivablePending += math.receivableDelta;
   }
   for (const expense of input.expenses) {
@@ -111,6 +113,9 @@ export function ledgerTotals(input: {
     if (s.kind === 'handover') {
       cashOnHand -= s.amount;
       companyOwed -= s.amount;
+    } else if (s.kind === 'platform_payment') {
+      cashOnHand -= s.amount;
+      debtOwed -= s.amount;
     } else if (s.receivedAt != null) {
       cashOnHand += s.amount;
       receivablePending -= s.amount;
@@ -122,11 +127,72 @@ export function ledgerTotals(input: {
     .reduce((sum, s) => sum + s.amount, 0);
   receivablePending = Math.max(receivablePending, pendingFromSettlements);
 
+  const company = Math.max(0, companyOwed);
+  const debt = Math.max(0, debtOwed);
   return {
     cashOnHand,
-    companyOwed: Math.max(0, companyOwed),
-    myCash: cashOnHand - Math.max(0, companyOwed),
+    companyOwed: company,
+    debtOwed: debt,
+    myCash: cashOnHand - company,
     receivablePending,
+    platformBalance: receivablePending - debt,
+  };
+}
+
+export interface DebtStatus {
+  /** اللي عليّ للمنصة دلوقتي. */
+  owed: Piasters;
+  /** كارت لسه عندهم مقابل اللي عليّ: موجب = ليّ، سالب = عليّ. */
+  balance: Piasters;
+  /** الحد اللي بيوقف الحساب، 0 = من غير حد. */
+  limit: Piasters;
+  /** أول يوم الحساب عدّى الحد. */
+  crossedDay: DayKey | null;
+  /** آخر يوم للسداد (٣ أيام من الإشعار). */
+  dueDay: DayKey | null;
+  /** فاضل كام يوم على آخر ميعاد. */
+  daysLeft: number | null;
+}
+
+/**
+ * حالة الحساب مع منصة «عليّ فلوس»: الكارت بيتخصم من حق المنصة أوتوماتيك،
+ * ولو الحساب بقى بالسالب وعدّى الحد، المنصة بتوقف الحساب وبتبعت إشعار،
+ * ومعاه ٣ أيام للسداد.
+ */
+export function debtStatus(input: {
+  txns: Txn[];
+  settlements: Settlement[];
+  limit: Piasters;
+  today: DayKey;
+}): DebtStatus {
+  const byDay = new Map<DayKey, Piasters>();
+  const bump = (day: DayKey, amount: Piasters) => byDay.set(day, (byDay.get(day) ?? 0) + amount);
+  for (const txn of input.txns) {
+    if (txn.deletedAt) continue;
+    const math = txnMath(txn);
+    bump(txn.day, math.receivableDelta - math.debtDelta);
+  }
+  for (const s of input.settlements) {
+    if (s.deletedAt) continue;
+    if (s.kind === 'platform_payment') bump(s.day, s.amount);
+    else if (s.kind === 'receivable' && s.receivedAt != null) bump(s.day, -s.amount);
+  }
+  const days = [...byDay.keys()].sort();
+  let running = 0;
+  let crossedDay: DayKey | null = null;
+  for (const day of days) {
+    running += byDay.get(day) ?? 0;
+    if (crossedDay) continue;
+    if (running < 0 && (input.limit <= 0 || -running >= input.limit)) crossedDay = day;
+  }
+  const dueDay = crossedDay ? addDays(crossedDay, 3) : null;
+  return {
+    owed: Math.max(0, -running),
+    balance: running,
+    limit: input.limit,
+    crossedDay,
+    dueDay,
+    daysLeft: dueDay ? daysBetween(input.today, dueDay) : null,
   };
 }
 

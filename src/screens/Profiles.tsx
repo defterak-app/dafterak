@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { DAY_NAMES_FULL } from '../core/dates';
 import { formatMoney, parsePoundsToPiasters } from '../core/money';
-import { MODELS, PROFILE_COLORS, vehicleOptions, vehiclesForPlatform } from '../core/presets';
-import type { CutMode, IncomeModel, Profile, ProfileRules, VehicleKind } from '../core/types';
+import { CASH_MODELS, MODELS, PROFILE_COLORS, cashModelForPlatform, ceilingHint, ceilingLabel, vehicleOptions, vehiclesForPlatform } from '../core/presets';
+import type { CashModel, CutMode, IncomeModel, Profile, ProfileRules, VehicleKind } from '../core/types';
 import { archiveProfile, createProfile, restoreProfile, updateProfile } from '../core/repo';
 import { refresh, showToast, updateSettings, useApp } from '../store';
 import { useNav } from '../App';
@@ -128,6 +128,7 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
   const [platform, setPlatform] = useState('');
   const [vehicle, setVehicle] = useState<VehicleKind>('motorcycle');
   const [model, setModel] = useState<IncomeModel>('company_cash');
+  const [cashModel, setCashModel] = useState<CashModel>('custody');
   const [mode, setMode] = useState<CutMode>('fixed');
   const [fee, setFee] = useState('');
   const [rate, setRate] = useState('');
@@ -149,6 +150,7 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
     setPlatform(profile?.platform ?? '');
     setVehicle(profile?.vehicle ?? 'motorcycle');
     setModel(profile?.model ?? 'company_cash');
+    setCashModel(profile?.rules.cashModel ?? cashModelForPlatform(profile?.platform ?? '', profile?.model));
     setMode(profile?.rules.mode ?? 'fixed');
     setFee(profile ? String(profile.rules.fixedFee / 100) : '');
     setRate(profile ? String(profile.rules.rateBp / 100) : '');
@@ -167,6 +169,7 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
       return;
     }
     const rules: ProfileRules = {
+      cashModel,
       mode,
       fixedFee: mode === 'fixed' ? parsePoundsToPiasters(fee) ?? 0 : 0,
       rateBp: mode === 'percent' ? Math.round((Number(rate.replace(',', '.')) || 0) * 100) : 0,
@@ -260,8 +263,25 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
         </>
       ) : null}
 
+      <div className="field">
+        <span className="field-label">الكاش اللي في إيدك بتاع مين؟</span>
+        <div className="chip-row wrap">
+          {CASH_MODELS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              className={`chip ${cashModel === item.value ? 'is-active' : ''}`}
+              onClick={() => setCashModel(item.value)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <span className="field-hint">{ceilingHint(cashModel)}</span>
+      </div>
+
       <div className="stat-grid">
-        <Field label="سقف كاش الشركة">
+        <Field label={ceilingLabel(cashModel)}>
           <input className="input num" inputMode="decimal" value={ceiling} onChange={(e) => setCeiling(e.target.value)} placeholder="اختياري" />
         </Field>
         <Field label="هدف اليوم">

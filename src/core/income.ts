@@ -3,6 +3,8 @@ import type { CutRule, PaymentKind, Piasters, Txn, TxnRuleSnapshot } from './typ
 export interface TxnMath {
   /** نصيب المنصة/الشركة من الأوردر. */
   platformCut: Piasters;
+  /** حق المنصة اللي بقى عليّ لأني قبضت الأوردر كاش (نموذج الدين). */
+  debtDelta: Piasters;
   /** كسبي أنا من الأوردر بعد كل حاجة. */
   mine: Piasters;
   /** تأثير على الكاش اللي في إيدي. */
@@ -74,13 +76,20 @@ export function txnMath(txn: Pick<Txn,
   const cashDelta = isCash ? gross + tip + waiting - roadFee : tip + waiting - roadFee;
 
   // كاش معايا للشركة: نصيبها من الأوردرات الكاش فقط، وبيقل بالخصم.
-  const companyCashDelta = isCash ? Math.min(gross, baseCut + companyDiscount) : 0;
+  const companyCashDelta = isCash && txn.rule.model === 'company_cash'
+    ? Math.min(gross, baseCut + companyDiscount)
+    : 0;
+
+  // أوبر وأمثالها: أنا قبضت الأجرة كلها كاش، فحق المنصة بقى عليّ.
+  // الكارت بيتخصم منه أوتوماتيك، فمفيش دين.
+  const debtDelta = isCash && txn.rule.model === 'commission' ? baseCut : 0;
 
   // الكارت: المنصة بتحوّله لي بعدين، فبيبقى مستحق عليهم.
   const receivableDelta = isCash ? 0 : Math.max(0, myBase - companyDiscount);
 
   return {
     platformCut: baseCut + companyDiscount,
+    debtDelta,
     mine,
     cashDelta,
     companyCashDelta,

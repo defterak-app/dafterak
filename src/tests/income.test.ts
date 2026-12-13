@@ -57,11 +57,12 @@ describe('نموذج الرحلة بعمولة', () => {
     expect(math.receivableDelta).toBe(7500);
   });
 
-  it('كاش مع عمولة: الكاش كله معايا، والعمولة للشركة', () => {
+  it('كاش مع عمولة: الكاش كله معايا، والعمولة بقت عليّ للمنصة', () => {
     const math = txnMath(txn({ gross: 10000, payment: 'cash', rule: rule({ model: 'commission', mode: 'percent', rateBp: 2000, fixedFee: 0 }) }));
     expect(math.mine).toBe(8000);
     expect(math.cashDelta).toBe(10000);
-    expect(math.companyCashDelta).toBe(2000);
+    expect(math.companyCashDelta).toBe(0);
+    expect(math.debtDelta).toBe(2000);
     expect(math.receivableDelta).toBe(0);
   });
 

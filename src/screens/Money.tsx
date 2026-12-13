@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { debtStatus, ledgerTotals } from '../core/aggregations';
 import { formatDayShort, monthLabel, todayKey } from '../core/dates';
 import { formatMoney, formatMoneyLabel } from '../core/money';
 import {
@@ -20,6 +21,7 @@ export default function MoneyScreen() {
   const [deductionOpen, setDeductionOpen] = useState(false);
   const [receivableOpen, setReceivableOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; kind: 'deduction' | 'settlement' } | null>(null);
 
   const pending = useMemo(
@@ -29,6 +31,24 @@ export default function MoneyScreen() {
     [scoped.settlements],
   );
   const pendingTotal = pending.reduce((sum, s) => sum + s.amount, 0);
+
+  const profile = state.profiles.find((p) => p.id === state.settings.activeProfileId) ?? state.profiles[0];
+  const isDebt = (profile?.rules.cashModel ?? 'custody') === 'debt';
+  const debt = useMemo(
+    () => debtStatus({ txns: scoped.txns, settlements: scoped.settlements, limit: profile?.rules.cashCeiling ?? 0, today }),
+    [scoped, profile, today],
+  );
+  const totals = useMemo(
+    () => ledgerTotals({ txns: scoped.txns, expenses: scoped.expenses, settlements: scoped.settlements }),
+    [scoped],
+  );
+  const payments = useMemo(
+    () => scoped.settlements
+      .filter((s) => !s.deletedAt && s.kind === 'platform_payment')
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 8),
+    [scoped.settlements],
+  );
 
   const received = useMemo(
     () => scoped.settlements
@@ -70,6 +90,64 @@ export default function MoneyScreen() {
     <>
       <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه عندهم، والخصومات اللي عليك" onBack={() => nav.go('settings')} />
       <div className="screen">
+        {isDebt ? (
+          <>
+            <div className="card">
+              <div className="row-between">
+                <span className="col">
+                  <span className="label">عليّ لـ{profile?.platform || 'المنصة'}</span>
+                  <span className="num" style={{ fontSize: 30, fontWeight: 700, color: debt.owed > 0 ? 'var(--danger)' : 'var(--mine)' }}>
+                    {formatMoney(debt.owed, numerals)}
+                  </span>
+                </span>
+                <span className={`badge ${debt.owed > 0 ? 'badge-danger' : 'badge-company'}`}>
+                  {debt.owed > 0 ? 'عليك' : 'مظبوط'}
+                </span>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 8 }}>
+                كارت لسه عندهم {formatMoneyLabel(totals.receivablePending, numerals)} جنيه، وبيتخصم من حق المنصة أوتوماتيك.
+                اللي فاضل بعد كده هو اللي بتسدده من فوري أو ميزة أو ڤودافون كاش.
+              </p>
+              {debt.dueDay ? (
+                <p className={`tiny ${debt.daysLeft != null && debt.daysLeft <= 1 ? 'tone-danger strong' : 'tone-company'}`} style={{ marginTop: 6 }}>
+                  {debt.daysLeft != null && debt.daysLeft >= 0
+                    ? `معاك ${debt.daysLeft} ${debt.daysLeft === 1 ? 'يوم' : 'أيام'} تسدد (آخر ميعاد ${formatDayShort(debt.dueDay, numerals)}).`
+                    : `آخر ميعاد للسداد كان ${formatDayShort(debt.dueDay, numerals)}.`}
+                </p>
+              ) : null}
+              <button className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setPaymentOpen(true)}>
+                <Icon name="plus" size={16} />
+                سجّل دفعة للمنصة
+              </button>
+            </div>
+
+            {payments.length > 0 ? (
+              <div className="list">
+                {payments.map((settlement) => (
+                  <div key={settlement.id} className="list-row">
+                    <span className="list-icon tone-mine">
+                      <Icon name="handover" size={18} />
+                    </span>
+                    <span className="list-row-main">
+                      <span className="list-row-title num">{formatMoney(settlement.amount, numerals)} جنيه</span>
+                      <span className="list-row-sub">{formatDayShort(settlement.day, numerals)}{settlement.note ? ` · ${settlement.note}` : ''}</span>
+                    </span>
+                    <button
+                      className="icon-btn"
+                      aria-label="حذف الدفعة"
+                      onClick={() => setDeleteTarget({ id: settlement.id, kind: 'settlement' })}
+                    >
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tiny muted">لسه مسجلتش أي دفعة للمنصة.</p>
+            )}
+          </>
+        ) : null}
+
         <div className="card">
           <div className="row-between">
             <span className="col">
@@ -124,6 +202,8 @@ export default function MoneyScreen() {
           />
         )}
 
+        {!isDebt ? (
+          <>
         <div className="section-head">
           <span className="section-title">تسليم كاش للشركة</span>
           <button className="section-action" onClick={() => setHandoverOpen(true)}>سجّل تسليم</button>
@@ -152,6 +232,9 @@ export default function MoneyScreen() {
             ))}
           </div>
         )}
+
+          </>
+        ) : null}
 
         <div className="section-head">
           <span className="section-title">الخصومات</span>
@@ -226,6 +309,7 @@ export default function MoneyScreen() {
       <DeductionSheet open={deductionOpen} onClose={() => setDeductionOpen(false)} />
       <SettlementSheet open={receivableOpen} kind="receivable" onClose={() => setReceivableOpen(false)} />
       <SettlementSheet open={handoverOpen} kind="handover" onClose={() => setHandoverOpen(false)} />
+      <SettlementSheet open={paymentOpen} kind="platform_payment" onClose={() => setPaymentOpen(false)} />
 
       <Confirm
         open={Boolean(deleteTarget)}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ensureSettings, loadAll, db } from './core/db';
-import { defaultSettings, vehiclesForPlatform } from './core/presets';
+import { cashModelForPlatform, defaultSettings, vehiclesForPlatform } from './core/presets';
 import { updateProfile } from './core/repo';
 import type {
   Deduction, Expense, Maintenance, Profile, RecurringExpense, Settings, Settlement, Shift, Txn, Vehicle,
@@ -109,6 +109,24 @@ export async function refresh() {
 export async function init() {
   await refresh();
   await fixImpossibleVehicles();
+  await fixCashModel();
+}
+
+/**
+ * ملفات الشغل القديمة اتسجلت قبل ما نعرف إن فيه منصات الكاش فيها فلوسه هو
+ * (أوبر) وفيه منصات أمانة (دليفري المطاعم). بنظبط النموذج حسب المنصة
+ * من غير ما نلمس أي أرقام قديمة.
+ */
+async function fixCashModel() {
+  let changed = false;
+  for (const profile of snapshot.profiles) {
+    const current = (profile.rules as { cashModel?: string }).cashModel;
+    const wanted = cashModelForPlatform(profile.platform, profile.model);
+    if (current === wanted) continue;
+    await updateProfile(profile.id, { rules: { ...profile.rules, cashModel: wanted } });
+    changed = true;
+  }
+  if (changed) await refresh();
 }
 
 /**

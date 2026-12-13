@@ -290,7 +290,7 @@ export function SettlementSheet({
   onClose,
 }: {
   open: boolean;
-  kind: 'handover' | 'receivable';
+  kind: 'handover' | 'receivable' | 'platform_payment';
   onClose: () => void;
 }) {
   const state = useApp();
@@ -331,14 +331,20 @@ export function SettlementSheet({
       note,
     });
     await refresh();
-    showToast(kind === 'handover' ? 'اتسجل تسليم الكاش للشركة' : 'اتسجلت المستحقات');
+    showToast(
+      kind === 'handover'
+        ? 'اتسجل تسليم الكاش للشركة'
+        : kind === 'platform_payment'
+          ? 'اتسجلت دفعتك للمنصة'
+          : 'اتسجلت المستحقات',
+    );
     onClose();
   }
 
   return (
     <Sheet
       open={open}
-      title={kind === 'handover' ? 'تسليم كاش للشركة' : 'مستحقات لسه جاية'}
+      title={kind === 'handover' ? 'تسليم كاش للشركة' : kind === 'platform_payment' ? 'دفعت للمنصة' : 'مستحقات لسه جاية'}
       onClose={onClose}
       footer={
         <>
@@ -350,7 +356,9 @@ export function SettlementSheet({
       <p className="tiny muted">
         {kind === 'handover'
           ? 'المبلغ ده هيقل من كاش الشركة اللي معاك، ومش بيتحسب مصروف عليك.'
-          : 'فلوس كارت المنصة بتحوّلها لك بعدين. بتتحسب مستحقة لحد ما تستلمها.'}
+          : kind === 'platform_payment'
+            ? 'المبلغ اللي سددته للمنصة (فوري، ميزة، أو ڤودافون كاش). بيقلل اللي عليك، ومش بيتحسب مصروف.'
+            : 'فلوس كارت المنصة بتحوّلها لك بعدين. بتتحسب مستحقة لحد ما تستلمها.'}
       </p>
       <Field label="المبلغ (جنيه)" error={error}>
         <input className="input input-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" autoFocus />

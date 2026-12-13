@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ledgerTotals, summarizeDay } from '../core/aggregations';
-import { formatDayFull, formatTime, friendlyDay, todayKey } from '../core/dates';
+import { debtStatus, ledgerTotals, summarizeDay } from '../core/aggregations';
+import { formatDayFull, formatDayShort, formatTime, friendlyDay, todayKey } from '../core/dates';
 import { formatMoney, formatMoneyLabel } from '../core/money';
 import { expenseLabel } from '../core/presets';
 import { txnMath } from '../core/income';
@@ -44,7 +44,14 @@ export default function HomeScreen() {
 
   const ceiling = profile?.rules.cashCeiling ?? 0;
   const goal = profile?.rules.dailyGoal ?? 0;
-  const ceilingRatio = ceiling > 0 ? totals.companyOwed / ceiling : 0;
+  // أوبر وأمثالها: الكاش فلوسه وهو اللي عليه للمنصة، فالمهم اللي عليه مش كاش الشركة.
+  const isDebt = (profile?.rules.cashModel ?? 'custody') === 'debt';
+  const debt = useMemo(
+    () => debtStatus({ txns: scoped.txns, settlements: scoped.settlements, limit: ceiling, today }),
+    [scoped, ceiling, today],
+  );
+  const heroValue = isDebt ? debt.owed : totals.companyOwed;
+  const ceilingRatio = ceiling > 0 ? (isDebt ? debt.owed / ceiling : totals.companyOwed / ceiling) : 0;
   const goalRatio = goal > 0 ? day.income / goal : 0;
   const closed = state.settings.closedDays.includes(today);
 
@@ -130,27 +137,53 @@ export default function HomeScreen() {
 
         <section className="card-hero">
           <div className="hero-label">
-            <Icon name="cash" size={16} />
-            كاش الشركة اللي معايا
+            <Icon name={isDebt ? 'card' : 'cash'} size={16} />
+            {isDebt ? `عليّ لـ${profile?.platform || 'المنصة'}` : 'كاش الشركة اللي معايا'}
           </div>
-          <div className={`hero-value ${totals.companyOwed === 0 ? 'is-zero' : ''}`}>
-            {formatMoney(totals.companyOwed, numerals)}
+          <div className={`hero-value ${heroValue === 0 ? 'is-zero' : ''} ${isDebt && heroValue > 0 ? 'tone-danger' : ''}`}>
+            {formatMoney(heroValue, numerals)}
             <span className="hero-unit">جنيه</span>
           </div>
           <div className="hero-note">
-            الكاش كله <span className="num strong">{formatMoneyLabel(totals.cashOnHand, numerals)}</span> · اللي بتاعي{' '}
-            <span className="num strong tone-mine">{formatMoneyLabel(totals.myCash, numerals)}</span>
+            {isDebt ? (
+              <>
+                كارت لسه عندهم <span className="num strong">{formatMoneyLabel(totals.receivablePending, numerals)}</span>
+                {debt.owed > 0 ? (
+                  <>
+                    {' '}· الحساب بالسالب{' '}
+                    <span className="num strong tone-danger">{formatMoneyLabel(debt.balance, numerals)}</span>
+                  </>
+                ) : (
+                  <> · حسابك معاهم مظبوط</>
+                )}
+              </>
+            ) : (
+              <>
+                الكاش كله <span className="num strong">{formatMoneyLabel(totals.cashOnHand, numerals)}</span> · اللي بتاعي{' '}
+                <span className="num strong tone-mine">{formatMoneyLabel(totals.myCash, numerals)}</span>
+              </>
+            )}
           </div>
 
           {ceiling > 0 ? (
             <div style={{ marginTop: 14 }}>
               <div className="row-between" style={{ marginBottom: 6 }}>
-                <span className="tiny muted">سقف الكاش {formatMoney(ceiling, numerals, { cents: false })}</span>
+                <span className="tiny muted">
+                  {isDebt ? 'الحد اللي بيوقف الحساب' : 'سقف الكاش'} {formatMoney(ceiling, numerals, { cents: false })}
+                </span>
                 <span className={`tiny num ${ceilingRatio >= 1 ? 'tone-danger strong' : ceilingRatio >= 0.8 ? 'tone-company strong' : 'muted'}`}>
                   {Math.round(ceilingRatio * 100)}٪
                 </span>
               </div>
               <Progress value={ceilingRatio} tone={ceilingRatio >= 1 ? 'danger' : 'company'} />
+            </div>
+          ) : null}
+
+          {isDebt && debt.dueDay ? (
+            <div className={`tiny ${debt.daysLeft != null && debt.daysLeft <= 1 ? 'tone-danger strong' : 'tone-company'}`} style={{ marginTop: 10 }}>
+              {debt.daysLeft != null && debt.daysLeft >= 0
+                ? `معاك ${debt.daysLeft} ${debt.daysLeft === 1 ? 'يوم' : 'أيام'} تسدد (آخر ميعاد ${formatDayShort(debt.dueDay, numerals)}).`
+                : `آخر ميعاد للسداد كان ${formatDayShort(debt.dueDay, numerals)}.`}
             </div>
           ) : null}
         </section>
@@ -176,11 +209,21 @@ export default function HomeScreen() {
 
         {ceilingRatio >= 1 ? (
           <Alert tone="danger" icon="alert">
-            كاش الشركة عدّى السقف. سلّم فلوس عشان أوردرات الكاش تفضل شغالة.
+            {isDebt
+              ? `وصلت الحد اللي بيوقف الحساب. سدّد من فوري (كود ٧٨٨) أو ميزة أو ڤودافون كاش قبل ما الحساب يقف.`
+              : 'كاش الشركة عدّى السقف. سلّم فلوس عشان أوردرات الكاش تفضل شغالة.'}
           </Alert>
         ) : ceilingRatio >= 0.8 ? (
           <Alert tone="company" icon="alert">
-            قربت من سقف كاش الشركة. فاضل {formatMoney(Math.max(0, ceiling - totals.companyOwed), numerals)} جنيه.
+            {isDebt
+              ? `قربت من الحد. فاضل ${formatMoney(Math.max(0, ceiling - debt.owed), numerals)} جنيه وتوصل الحد.`
+              : `قربت من سقف كاش الشركة. فاضل ${formatMoney(Math.max(0, ceiling - totals.companyOwed), numerals)} جنيه.`}
+          </Alert>
+        ) : null}
+
+        {isDebt && debt.owed > 0 && ceiling === 0 ? (
+          <Alert tone="company" icon="alert">
+            عليك {formatMoney(debt.owed, numerals)} جنيه للمنصة. الكارت بيتخصم منهم أوتوماتيك، والباقي بتسدده.
           </Alert>
         ) : null}
 
@@ -234,7 +277,7 @@ export default function HomeScreen() {
           />
         </div>
 
-        {pendingReceivable > 0 ? (
+        {!isDebt && pendingReceivable > 0 ? (
           <button className="card card-tight" style={{ textAlign: 'start' }} onClick={() => nav.go('deductions')}>
             <div className="row-between">
               <span className="row" style={{ gap: 8 }}>

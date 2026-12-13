@@ -11,6 +11,13 @@ export type IncomeModel = 'company_cash' | 'commission' | 'direct';
 
 export type PaymentKind = 'cash' | 'card';
 
+/**
+ * مين صاحب الكاش اللي في إيد السواق.
+ * - أمانة (custody): كاش الشركة معاه وهو اللي بيسلّمه، زي دليفري المطاعم.
+ * - عليه فلوس (debt): الكاش فلوسه، وهو اللي عليه حق المنصة، زي أوبر.
+ */
+export type CashModel = 'custody' | 'debt';
+
 /** طريقة حساب نصيب المنصة من الأوردر. */
 export type CutMode = 'fixed' | 'percent';
 
@@ -31,7 +38,12 @@ export interface ProfileFields {
 }
 
 export interface ProfileRules extends CutRule {
-  /** سقف الكاش اللي معايا للشركة، 0 = بدون سقف. */
+  /** مين صاحب الكاش اللي في إيده — بيغيّر معنى الحد اللي تحت. */
+  cashModel: CashModel;
+  /**
+   * الحد: في نموذج الأمانة هو أقصى كاش شركة معاه،
+   * وفي نموذج الدين هو أقصى مبلغ عليه قبل ما الحساب يقف. 0 = من غير حد.
+   */
   cashCeiling: Piasters;
   /** هدف الدخل اليومي بالقروش، 0 = بدون هدف. */
   dailyGoal: Piasters;
@@ -152,7 +164,7 @@ export interface Deduction {
 }
 
 /** تسليم كاش للشركة، أو استلام مستحقات معلقة. */
-export type SettlementKind = 'handover' | 'receivable';
+export type SettlementKind = 'handover' | 'receivable' | 'platform_payment';
 
 export interface Settlement {
   id: string;
@@ -287,7 +299,12 @@ export interface PeriodSummary {
 
 export interface LedgerTotals {
   cashOnHand: Piasters;
+  /** كاش الشركة اللي معايا وأنا مسؤول عنه (نموذج الأمانة). */
   companyOwed: Piasters;
+  /** اللي عليا للمنصة من أوردرات الكاش (نموذج الدين). */
+  debtOwed: Piasters;
   myCash: Piasters;
   receivablePending: Piasters;
+  /** حسابي مع المنصة: موجب = ليّ عندهم، سالب = عليّ لهم. */
+  platformBalance: Piasters;
 }

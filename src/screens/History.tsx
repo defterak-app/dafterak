@@ -193,6 +193,7 @@ function DayDetail({ day, onBack }: { day: string; onBack: () => void }) {
   const scoped = scopedRows(state, state.settings.activeProfileId);
   const summary = summarizeDay(day, scoped);
   const txns = scoped.txns.filter((t) => !t.deletedAt && t.day === day).sort((a, b) => b.ts - a.ts);
+  const dayDebt = scoped.txns.reduce((sum, t) => (t.deletedAt || t.day !== day ? sum : sum + txnMath(t).debtDelta), 0);
   const expenses = scoped.expenses.filter((e) => !e.deletedAt && e.day === day).sort((a, b) => b.ts - a.ts);
   const deductions = scoped.deductions.filter((d) => !d.deletedAt && d.day === day);
   const closed = state.settings.closedDays.includes(day);
@@ -222,7 +223,13 @@ function DayDetail({ day, onBack }: { day: string; onBack: () => void }) {
           <div className="row-between tiny muted">
             <span>{summary.orders} أوردر</span>
             <span>كاش دخل: <span className="num">{formatMoney(summary.cashIn, numerals)}</span></span>
-            <span>للشركة: <span className="num tone-company">{formatMoney(summary.companyCash, numerals)}</span></span>
+            <span>
+              {dayDebt > 0 ? (
+                <>عليّ للمنصة: <span className="num tone-danger">{formatMoney(dayDebt, numerals)}</span></>
+              ) : (
+                <>للشركة: <span className="num tone-company">{formatMoney(summary.companyCash, numerals)}</span></>
+              )}
+            </span>
           </div>
         </div>
 

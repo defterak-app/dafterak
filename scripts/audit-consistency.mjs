@@ -139,13 +139,16 @@ for (const [width, theme] of [[390, 'light'], [320, 'dark']]) {
   await page.waitForTimeout(700);
   const sheetText = await page.locator('.sheet').innerText();
   log('order opens for editing', /تعديل الأوردر/.test(sheetText), sheetText.slice(0, 60));
-  await page.locator('.key-action').first().click(); // مسح
-  await page.waitForTimeout(200);
+  for (let i = 0; i < 8; i += 1) {
+    await page.locator('.key-action').first().click();
+    await page.waitForTimeout(40);
+  }
   await typeAmount(page, '200');
   await page.locator('.key-confirm').click();
   await page.waitForTimeout(800);
   const edited = await readHome(page);
-  log('edit changes the totals (250 cash, 30 his)', num(edited.stats['كاش معايا']) === 250 && num(edited.stats['اللي بتاعي']) === 30, `${edited.stats['كاش معايا']} / ${edited.stats['اللي بتاعي']}`);
+  // الأوردر الأخير (50) بقى 200: الكاش 100 + 200، ونصيبه 10 + 10
+  log('edit changes the totals (300 cash, 20 his)', num(edited.stats['كاش معايا']) === 300 && num(edited.stats['اللي بتاعي']) === 20, `${edited.stats['كاش معايا']} / ${edited.stats['اللي بتاعي']}`);
 
   // حذف أوردر
   await page.locator('.icon-btn.is-danger, [aria-label="حذف الأوردر"]').first().click();

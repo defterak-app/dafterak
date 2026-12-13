@@ -29,9 +29,7 @@ async function shot(name, width, theme, fn) {
 // 1) شاشة المركبة في التعريف (بعد اختيار «طلبات موتوسيكل»)
 const vehicleStep = async (page) => {
   await page.getByRole('button', { name: /طلبات موتوسيكل/ }).click();
-  await page.waitForTimeout(300);
-  await page.getByRole('button', { name: 'كمل' }).click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(600);
 };
 
 for (const w of [390, 320]) {

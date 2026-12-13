@@ -150,7 +150,7 @@ export default function OnboardingScreen() {
                 </p>
               </div>
               <div className={`vehicle-grid ${allowedVehicles.length === 1 ? 'is-single' : ''}`}>
-                {vehicleOptions(allowedVehicles).map((item, index, list) => (
+                {vehicleOptions(allowedVehicles).map((item) => (
                   <button
                     key={item.kind}
                     className="card card-tight"
@@ -158,8 +158,6 @@ export default function OnboardingScreen() {
                       textAlign: 'start',
                       borderColor: vehicle === item.kind ? 'var(--brand)' : 'var(--line)',
                       boxShadow: vehicle === item.kind ? '0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent)' : undefined,
-                      // الكارت الأخير في قايمة فردية بياخد الصف كله عشان مفيش خانة فاضية
-                      gridColumn: list.length % 2 === 1 && index === list.length - 1 ? '1 / -1' : undefined,
                       display: 'flex',
                       alignItems: 'center',
                       gap: 12,

@@ -149,7 +149,7 @@ export default function HomeScreen() {
         <section className="card-hero">
           <div className="hero-label">
             <Icon name={isDebt ? 'card' : 'cash'} size={16} />
-            {isDebt ? `عليّ لـ${profile?.platform || 'المنصة'}` : 'كاش الشركة اللي معايا'}
+            {isDebt ? `حسابي مع ${profile?.platform || 'المنصة'}` : 'كاش الشركة اللي معايا'}
           </div>
           <div className={`hero-value ${heroValue === 0 ? 'is-zero' : ''} ${isDebt && heroValue > 0 ? 'tone-danger' : ''}`}>
             {formatMoney(heroValue, numerals)}
@@ -180,7 +180,7 @@ export default function HomeScreen() {
             <div style={{ marginTop: 14 }}>
               <div className="row-between" style={{ marginBottom: 6 }}>
                 <span className="tiny muted">
-                  {isDebt ? 'الحد اللي بيوقف الحساب' : 'سقف الكاش'} {formatMoney(ceiling, numerals, { cents: false })}
+                  {isDebt ? 'خط تحذيري أنا محدده' : 'سقف كاش أنا محدده'} {formatMoney(ceiling, numerals, { cents: false })}
                 </span>
                 <span className={`tiny num ${ceilingRatio >= 1 ? 'tone-danger strong' : ceilingRatio >= 0.8 ? 'tone-company strong' : 'muted'}`}>
                   {Math.round(ceilingRatio * 100)}٪
@@ -190,11 +190,10 @@ export default function HomeScreen() {
             </div>
           ) : null}
 
-          {isDebt && debt.dueDay ? (
-            <div className={`tiny ${debt.daysLeft != null && debt.daysLeft <= 1 ? 'tone-danger strong' : 'tone-company'}`} style={{ marginTop: 10 }}>
-              {debt.daysLeft != null && debt.daysLeft >= 0
-                ? `معاك ${debt.daysLeft} ${debt.daysLeft === 1 ? 'يوم' : 'أيام'} تسدد (آخر ميعاد ${formatDayShort(debt.dueDay, numerals)}).`
-                : `آخر ميعاد للسداد كان ${formatDayShort(debt.dueDay, numerals)}.`}
+          {isDebt && debt.crossedDay ? (
+            <div className="tiny tone-company" style={{ marginTop: 10 }}>
+              خط التحذير اللي انت محدده اتعدّى يوم {formatDayShort(debt.crossedDay, numerals)}.
+              الميعاد الرسمي هو اللي في إشعار أوبر.
             </div>
           ) : null}
         </section>
@@ -221,14 +220,14 @@ export default function HomeScreen() {
         {ceilingRatio >= 1 ? (
           <Alert tone="danger" icon="alert">
             {isDebt
-              ? `وصلت الحد اللي بيوقف الحساب. سدّد من فوري (كود ٧٨٨) أو ميزة أو ڤودافون كاش قبل ما الحساب يقف.`
-              : 'كاش الشركة عدّى السقف. سلّم فلوس عشان أوردرات الكاش تفضل شغالة.'}
+              ? 'وصلت خط التحذير اللي انت محدده. لو وصلك إشعار من أوبر، تقدر تسدد من فوري (كود ٧٨٨) أو ميزة أو ڤودافون كاش.'
+              : 'كاش الشركة عدّى السقف اللي انت محدده. سلّم فلوس عشان أوردرات الكاش تفضل شغالة.'}
           </Alert>
         ) : ceilingRatio >= 0.8 ? (
           <Alert tone="company" icon="alert">
             {isDebt
-              ? `قربت من الحد. فاضل ${formatMoney(Math.max(0, ceiling - debt.owed), numerals)} جنيه وتوصل الحد.`
-              : `قربت من سقف كاش الشركة. فاضل ${formatMoney(Math.max(0, ceiling - totals.companyOwed), numerals)} جنيه.`}
+              ? `قربت من خط التحذير بتاعك. فاضل ${formatMoney(Math.max(0, ceiling - debt.owed), numerals)} جنيه وتوصله.`
+              : `قربت من السقف اللي انت محدده. فاضل ${formatMoney(Math.max(0, ceiling - totals.companyOwed), numerals)} جنيه.`}
           </Alert>
         ) : null}
 

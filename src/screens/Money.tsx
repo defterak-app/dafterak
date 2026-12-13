@@ -95,7 +95,7 @@ export default function MoneyScreen() {
             <div className="card">
               <div className="row-between">
                 <span className="col">
-                  <span className="label">عليّ لـ{profile?.platform || 'المنصة'}</span>
+                  <span className="label">حسابي مع {profile?.platform || 'المنصة'}</span>
                   <span className="num" style={{ fontSize: 30, fontWeight: 700, color: debt.owed > 0 ? 'var(--danger)' : 'var(--mine)' }}>
                     {formatMoney(debt.owed, numerals)}
                   </span>
@@ -106,13 +106,14 @@ export default function MoneyScreen() {
               </div>
               <p className="tiny muted" style={{ marginTop: 8 }}>
                 كارت لسه عندهم {formatMoneyLabel(totals.receivablePending, numerals)} جنيه، وبيتخصم من حق المنصة أوتوماتيك.
-                اللي فاضل بعد كده هو اللي بتسدده من فوري أو ميزة أو ڤودافون كاش.
+                اللي فاضل بعد كده هو اللي بتسدده من فوري (كود ٧٨٨) أو ميزة أو ڤودافون كاش.
               </p>
-              {debt.dueDay ? (
-                <p className={`tiny ${debt.daysLeft != null && debt.daysLeft <= 1 ? 'tone-danger strong' : 'tone-company'}`} style={{ marginTop: 6 }}>
-                  {debt.daysLeft != null && debt.daysLeft >= 0
-                    ? `معاك ${debt.daysLeft} ${debt.daysLeft === 1 ? 'يوم' : 'أيام'} تسدد (آخر ميعاد ${formatDayShort(debt.dueDay, numerals)}).`
-                    : `آخر ميعاد للسداد كان ${formatDayShort(debt.dueDay, numerals)}.`}
+              <p className="tiny muted" style={{ marginTop: 6 }}>
+                المبلغ اللي عليك وميعاد السداد بيجوا في إشعار من المنصة نفسها. الرقم اللي فوق ده تقدير من اللي انت سجلته.
+              </p>
+              {debt.crossedDay ? (
+                <p className="tiny tone-company" style={{ marginTop: 6 }}>
+                  خط التحذير اللي انت محدده اتعدّى يوم {formatDayShort(debt.crossedDay, numerals)}.
                 </p>
               ) : null}
               <button className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setPaymentOpen(true)}>

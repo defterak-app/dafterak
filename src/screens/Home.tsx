@@ -42,6 +42,7 @@ export default function HomeScreen() {
     [scoped.expenses, today],
   );
 
+  const profiles = activeProfiles(state);
   const ceiling = profile?.rules.cashCeiling ?? 0;
   const goal = profile?.rules.dailyGoal ?? 0;
   // أوبر وأمثالها: الكاش فلوسه وهو اللي عليه للمنصة، فالمهم اللي عليه مش كاش الشركة.
@@ -51,6 +52,15 @@ export default function HomeScreen() {
     [scoped, ceiling, today],
   );
   const heroValue = isDebt ? debt.owed : totals.companyOwed;
+  // شاشة «كل الشغل» بتجمع الملفات، فلازم تقول اللي عليه للمنصات كمان.
+  const allDebt = useMemo(() => {
+    if (profile) return 0;
+    const debtProfiles = profiles.filter((item) => item.rules.cashModel === 'debt').map((item) => item.id);
+    if (!debtProfiles.length) return 0;
+    const rows = state.txns.filter((t) => !t.deletedAt && debtProfiles.includes(t.profileId));
+    const settlements = state.settlements.filter((s) => !s.deletedAt && debtProfiles.includes(s.profileId));
+    return debtStatus({ txns: rows, settlements, limit: 0, today }).owed;
+  }, [profile, profiles, state.txns, state.settlements, today]);
   // في نموذج الدين فلوسه اللي في إيده ناقص اللي عليه للمنصة.
   const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash;
   const ceilingRatio = ceiling > 0 ? (isDebt ? debt.owed / ceiling : totals.companyOwed / ceiling) : 0;
@@ -64,8 +74,6 @@ export default function HomeScreen() {
   const [closeOpen, setCloseOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteKind, setDeleteKind] = useState<'txn' | 'expense'>('txn');
-
-  const profiles = activeProfiles(state);
 
   async function doCloseDay() {
     const list = await closeDay(today, state.settings.closedDays, state.settings.lastClosedDay);
@@ -221,6 +229,12 @@ export default function HomeScreen() {
             {isDebt
               ? `قربت من الحد. فاضل ${formatMoney(Math.max(0, ceiling - debt.owed), numerals)} جنيه وتوصل الحد.`
               : `قربت من سقف كاش الشركة. فاضل ${formatMoney(Math.max(0, ceiling - totals.companyOwed), numerals)} جنيه.`}
+          </Alert>
+        ) : null}
+
+        {!profile && allDebt > 0 ? (
+          <Alert tone="company" icon="card">
+            عليك {formatMoney(allDebt, numerals)} جنيه للمنصات اللي بتشتغل عليها. افتح ملف كل منصة عشان تشوف التفاصيل وتسدد.
           </Alert>
         ) : null}
 

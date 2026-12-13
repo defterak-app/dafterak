@@ -16,7 +16,7 @@ export type PaymentKind = 'cash' | 'card';
  * - أمانة (custody): كاش الشركة معاه وهو اللي بيسلّمه، زي دليفري المطاعم.
  * - عليه فلوس (debt): الكاش فلوسه، وهو اللي عليه حق المنصة، زي أوبر.
  */
-export type CashModel = 'custody' | 'debt';
+export type CashModel = 'custody' | 'debt' | 'wallet';
 
 /** طريقة حساب نصيب المنصة من الأوردر. */
 export type CutMode = 'fixed' | 'percent';
@@ -73,6 +73,8 @@ export interface Profile {
  */
 export interface TxnRuleSnapshot extends CutRule {
   model: IncomeModel;
+  /** نموذج الكاش وقت تسجيل الأوردر — بيحدد الفلوس دي بتتحسب إزاي. */
+  cashModel?: CashModel;
 }
 
 export interface Txn {
@@ -163,8 +165,24 @@ export interface Deduction {
   deletedAt: number | null;
 }
 
-/** تسليم كاش للشركة، أو استلام مستحقات معلقة. */
-export type SettlementKind = 'handover' | 'receivable' | 'platform_payment';
+/**
+ * حركة فلوس مع الشركة أو المنصة:
+ * - handover: تسليم كاش الشركة.
+ * - receivable: مستحقات لسه ماوصلتش (كارت).
+ * - platform_payment: دفعة سددتها للمنصة (نموذج الدين).
+ * - wallet_topup: شحن رصيد مقدّم (نموذج المحفظة).
+ * - fee_refund: رد رسم اتخصم من الرصيد (رحلة مااتمتش).
+ * - debt_notice: إشعار رسمي من المنصة بالمبلغ اللي عليك وميعاده.
+ * - rebate: حافز أو بونص نزل لي، مش عمولة أقل.
+ */
+export type SettlementKind =
+  | 'handover'
+  | 'receivable'
+  | 'platform_payment'
+  | 'wallet_topup'
+  | 'fee_refund'
+  | 'debt_notice'
+  | 'rebate';
 
 export interface Settlement {
   id: string;
@@ -177,6 +195,10 @@ export interface Settlement {
   expectedDay: DayKey | null;
   /** وقت الاستلام الفعلي، null يعني لسه معلّق. */
   receivedAt: number | null;
+  /** طريقة الشحن في المحفظة: كاش/فوري، كارت، محفظة ميزة، تحويل بنكي. */
+  method?: string;
+  /** الحد الأدنى اللي المنصة سمحت بيه في إشعارها (نموذج الدين). */
+  minimum?: Piasters;
   note: string;
   createdAt: number;
   updatedAt: number;
@@ -299,6 +321,8 @@ export interface PeriodSummary {
 
 export interface LedgerTotals {
   cashOnHand: Piasters;
+  /** رصيد المحفظة المقدّمة (نموذج المحفظة). */
+  walletBalance: Piasters;
   /** كاش الشركة اللي معايا وأنا مسؤول عنه (نموذج الأمانة). */
   companyOwed: Piasters;
   /** اللي عليا للمنصة من أوردرات الكاش (نموذج الدين). */

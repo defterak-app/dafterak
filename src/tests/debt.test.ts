@@ -60,7 +60,7 @@ describe('أوبر: الكاش فلوسي وأنا اللي عليّ فلوس ل
     expect(after.cashOnHand).toBe(7500);
   });
 
-  it('الحد اللي بيوقف الحساب: أول يوم عدّى الحد + ٣ أيام للسداد', () => {
+  it('خط التحذير اللي هو محدده: بنقول إمتى اتعدّى، ومفيش ميعاد من عندنا', () => {
     const txns = [
       txn({ id: 'a', day: '2026-12-10', gross: 10000, payment: 'cash', rule: uberRule }),
       txn({ id: 'b', day: '2026-12-12', gross: 20000, payment: 'cash', rule: uberRule }),
@@ -68,15 +68,30 @@ describe('أوبر: الكاش فلوسي وأنا اللي عليّ فلوس ل
     const status = debtStatus({ txns, settlements: [], limit: 6000, today: '2026-12-13' });
     expect(status.owed).toBe(7500);
     expect(status.crossedDay).toBe('2026-12-12');
+    // من غير إشعار مسجّل، مفيش ميعاد رسمي نقدر نقوله
+    expect(status.dueDay).toBeNull();
+    expect(status.daysLeft).toBeNull();
+  });
+
+  it('الميعاد الرسمي بيبدأ من الإشعار اللي سجّله، مش من رقم حسبناه', () => {
+    const txns = [txn({ id: 'a', day: '2026-12-11', gross: 10000, payment: 'cash', rule: uberRule })];
+    const notice = settlement({
+      id: 'n1', kind: 'debt_notice', amount: 2500, minimum: 1000, day: '2026-12-12',
+      ts: new Date(2026, 11, 12, 18, 0, 0).getTime(),
+    });
+    const status = debtStatus({ txns, settlements: [notice], limit: 0, today: '2026-12-13' });
+    expect(status.owed).toBe(2500);
+    expect(status.noticeAt).toBe(notice.ts);
+    expect(status.noticeMinimum).toBe(1000);
     expect(status.dueDay).toBe('2026-12-15');
     expect(status.daysLeft).toBe(2);
   });
 
-  it('من غير حد: العدّاد يبدأ أول ما يبقى عليه أي حاجة', () => {
+  it('من غير خط تحذير: مفيش «اتعدّى»', () => {
     const txns = [txn({ id: 'a', day: '2026-12-11', gross: 10000, payment: 'cash', rule: uberRule })];
     const status = debtStatus({ txns, settlements: [], limit: 0, today: '2026-12-11' });
-    expect(status.crossedDay).toBe('2026-12-11');
-    expect(status.daysLeft).toBe(3);
+    expect(status.crossedDay).toBeNull();
+    expect(status.owed).toBe(2500);
   });
 
   it('الدفعات بتقفل الحساب فمفيش عدّاد', () => {

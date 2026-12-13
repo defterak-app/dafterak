@@ -1,5 +1,5 @@
 import type {
-  CashModel, ExpenseType, IncomeModel, ProfileRules, Settings, VehicleKind,
+  CashModel, ExpenseType, IncomeModel, Piasters, ProfileRules, Settings, VehicleKind,
 } from './types';
 
 export const VEHICLES: { kind: VehicleKind; label: string }[] = [
@@ -103,6 +103,24 @@ export const PRESETS: Preset[] = [
     rules: { ...BASE_RULES, cashModel: 'debt', mode: 'percent', rateBp: 2500, cashCeiling: 200000, dailyGoal: 45000 },
   },
   {
+    id: 'didi-car',
+    label: 'ديدي عربية',
+    platform: 'ديدي',
+    vehicle: 'car',
+    model: 'commission',
+    color: '#F5A623',
+    rules: { ...BASE_RULES, cashModel: 'debt', mode: 'percent', rateBp: 2000, cashCeiling: 0, dailyGoal: 55000 },
+  },
+  {
+    id: 'indrive-car',
+    label: 'إن درايف عربية',
+    platform: 'إن درايف',
+    vehicle: 'car',
+    model: 'commission',
+    color: '#22C55E',
+    rules: { ...BASE_RULES, cashModel: 'wallet', mode: 'percent', rateBp: 1000, cashCeiling: 0, dailyGoal: 55000 },
+  },
+  {
     id: 'talabat-moto',
     label: 'طلبات موتوسيكل',
     platform: 'طلبات',
@@ -169,12 +187,68 @@ export function defaultSettings(): Settings {
  * أوبر وأمثالها: بياخد الأجرة كلها كاش، وبعدين عليه حق المنصة،
  * والكارت بيتخصم منه أوتوماتيك، ولو الحساب بقى بالسالب بيقف لحد ما يسدد.
  */
-const PLATFORM_DEBT = /أوبر|uber|كريم|careem|ديدي|didi|إن درايف|indrive|سويڤل|swvl/i;
+const PLATFORM_DEBT = /أوبر|uber|كريم|careem|ديدي|didi|سويڤل|swvl/i;
+const PLATFORM_WALLET = /إن ?درايف|indrive|إن-درايف/i;
 
 export function cashModelForPlatform(platform: string, model?: IncomeModel): CashModel {
+  if (PLATFORM_WALLET.test(platform)) return 'wallet';
   if (PLATFORM_DEBT.test(platform)) return 'debt';
   if (model === 'commission') return 'debt';
   return 'custody';
+}
+
+/**
+ * حقائق المنصة اللي بنعرضها: بتتغير، وكل واحدة ليها مصدرها وتاريخ التأكد منها.
+ * أي حاجة مش منشورة من المنصة نفسها مش موجودة هنا — بنسيبها للمستخدم يكتبها.
+ */
+export interface PlatformFacts {
+  /** المنصة بتبعت إشعار رسمي بالمبلغ والميعاد؟ */
+  sendsNotice: boolean;
+  /** طرق السداد اللي المنصة نفسها معلنة، لو معلنة. */
+  payMethods: string[];
+  /** الحد الأدنى للشحن في المحفظة، لو المنصة معلناه. */
+  minTopUp: Piasters;
+  /** من فين المعلومة واتأكدت امتى. */
+  source: string;
+  checkedAt: string;
+}
+
+export const PLATFORM_FACTS: { match: RegExp; facts: PlatformFacts }[] = [
+  {
+    match: /أوبر|uber/i,
+    facts: {
+      sendsNotice: true,
+      payMethods: ['فوري (كود ٧٨٨)', 'ميزة', 'ڤودافون كاش'],
+      minTopUp: 0,
+      source: 'صفحة أوبر للسواقين في مصر',
+      checkedAt: 'ديسمبر ٢٠٢٦',
+    },
+  },
+  {
+    match: /إن ?درايف|indrive/i,
+    facts: {
+      sendsNotice: false,
+      payMethods: ['كاش أو فوري', 'كارت', 'محفظة ميزة', 'تحويل بنكي'],
+      minTopUp: 4000,
+      source: 'صفحة إن درايف للسواقين في مصر',
+      checkedAt: 'ديسمبر ٢٠٢٦',
+    },
+  },
+  {
+    // دي دي مش منزّلة ميعاد ولا طرق سداد للسواقين في مصر، فمفيش حاجة بنقولها من عندنا
+    match: /ديدي|didi/i,
+    facts: {
+      sendsNotice: false,
+      payMethods: [],
+      minTopUp: 0,
+      source: '',
+      checkedAt: '',
+    },
+  },
+];
+
+export function platformFacts(platform: string): PlatformFacts | null {
+  return PLATFORM_FACTS.find((item) => item.match.test(platform))?.facts ?? null;
 }
 
 /** الاختيار اللي المستخدم بيفهمه من غير شرح: الكاش بتاع مين. */

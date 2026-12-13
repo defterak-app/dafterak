@@ -1,4 +1,4 @@
-import { addDays, daysBetween, daysInMonth, parseDayKey, rangeDays, startOfMonth, endOfMonth, weekStart } from './dates';
+import { addDays, dayKeyOf, daysBetween, daysInMonth, parseDayKey, rangeDays, startOfMonth, endOfMonth, weekStart } from './dates';
 import { txnMath } from './income';
 import type {
   DayKey, DaySummary, Deduction, Expense, LedgerTotals, PeriodSummary, Piasters,
@@ -74,8 +74,10 @@ export function summarizeDay(day: DayKey, input: DayInput): DaySummary {
     summary.deductions += deduction.amount;
   }
   for (const s of input.settlements) {
-    if (s.deletedAt || s.kind !== 'handover') continue;
-    if (s.day === day) summary.companyCash -= s.amount;
+    if (s.deletedAt) continue;
+    if (s.kind === 'handover' && s.day === day) summary.companyCash -= s.amount;
+    // الحافز أو البونص دخل زيادة، مش عمولة أقل
+    if (s.kind === 'rebate' && s.day === day) summary.income += s.amount;
   }
   summary.net = summary.income - summary.expenses - summary.deductions;
   return summary;
@@ -92,6 +94,7 @@ export function ledgerTotals(input: {
   let companyOwed = 0;
   let debtOwed = 0;
   let receivablePending = 0;
+  let walletBalance = 0;
 
   for (const txn of input.txns) {
     if (txn.deletedAt) continue;
@@ -100,6 +103,7 @@ export function ledgerTotals(input: {
     cashOnHand += math.cashDelta;
     companyOwed += math.companyCashDelta;
     debtOwed += math.debtDelta;
+    walletBalance += math.walletDelta;
     receivablePending += math.receivableDelta;
   }
   for (const expense of input.expenses) {
@@ -116,6 +120,20 @@ export function ledgerTotals(input: {
     } else if (s.kind === 'platform_payment') {
       cashOnHand -= s.amount;
       debtOwed -= s.amount;
+    } else if (s.kind === 'wallet_topup') {
+      // شحن الرصيد: الفلوس خرجت من إيده وراحت للمحفظة
+      cashOnHand -= s.amount;
+      walletBalance += s.amount;
+    } else if (s.kind === 'fee_refund') {
+      // رد رسم: رجع للرصيد، ومش دخل جديد
+      walletBalance += s.amount;
+    } else if (s.kind === 'debt_notice') {
+      // إشعار رسمي: مش حركة فلوس، بس بيحدد الميعاد
+      continue;
+    } else if (s.kind === 'rebate') {
+      // حافز أو بونص: دخل زيادة، مش عمولة أقل
+      if (s.receivedAt != null) cashOnHand += s.amount;
+      else receivablePending += s.amount;
     } else if (s.receivedAt != null) {
       cashOnHand += s.amount;
       receivablePending -= s.amount;
@@ -131,6 +149,7 @@ export function ledgerTotals(input: {
   const debt = Math.max(0, debtOwed);
   return {
     cashOnHand,
+    walletBalance,
     companyOwed: company,
     debtOwed: debt,
     myCash: cashOnHand - company,
@@ -146,18 +165,22 @@ export interface DebtStatus {
   balance: Piasters;
   /** الحد اللي بيوقف الحساب، 0 = من غير حد. */
   limit: Piasters;
-  /** أول يوم الحساب عدّى الحد. */
+  /** أول يوم الحساب عدّى خط التحذير اللي هو محدده. */
   crossedDay: DayKey | null;
-  /** آخر يوم للسداد (٣ أيام من الإشعار). */
+  /** وقت آخر إشعار رسمي سجّله من المنصة، لو سجّل. */
+  noticeAt: number | null;
+  /** الحد الأدنى اللي المنصة قبلته في الإشعار. */
+  noticeMinimum: Piasters | null;
+  /** آخر يوم للسداد: ٣ أيام من الإشعار نفسه، مش من رقم حسبناه. */
   dueDay: DayKey | null;
-  /** فاضل كام يوم على آخر ميعاد. */
+  /** فاضل كام يوم من الإشعار. */
   daysLeft: number | null;
 }
 
 /**
  * حالة الحساب مع منصة «عليّ فلوس»: الكارت بيتخصم من حق المنصة أوتوماتيك،
- * ولو الحساب بقى بالسالب وعدّى الحد، المنصة بتوقف الحساب وبتبعت إشعار،
- * ومعاه ٣ أيام للسداد.
+ * واللي فاضل بيبقى عليّ. الميعاد الرسمي بيبدأ من الإشعار اللي المنصة بتبعته
+ * (بنستخدم آخر إشعار سجّله المستخدم)، ومش من رقم بنحسبه إحنا.
  */
 export function debtStatus(input: {
   txns: Txn[];
@@ -183,14 +206,22 @@ export function debtStatus(input: {
   for (const day of days) {
     running += byDay.get(day) ?? 0;
     if (crossedDay) continue;
-    if (running < 0 && (input.limit <= 0 || -running >= input.limit)) crossedDay = day;
+    if (running < 0 && input.limit > 0 && -running >= input.limit) crossedDay = day;
   }
-  const dueDay = crossedDay ? addDays(crossedDay, 3) : null;
+
+  const notices = input.settlements
+    .filter((s) => !s.deletedAt && s.kind === 'debt_notice')
+    .sort((a, b) => b.ts - a.ts);
+  const notice = notices[0] ?? null;
+  const noticeDay = notice ? dayKeyOf(notice.ts) : null;
+  const dueDay = noticeDay ? addDays(noticeDay, 3) : null;
   return {
     owed: Math.max(0, -running),
     balance: running,
     limit: input.limit,
     crossedDay,
+    noticeAt: notice ? notice.ts : null,
+    noticeMinimum: notice?.minimum ?? null,
     dueDay,
     daysLeft: dueDay ? daysBetween(input.today, dueDay) : null,
   };
@@ -230,6 +261,10 @@ export function summarizePeriod(
   for (const deduction of input.deductions) {
     if (deduction.deletedAt || !daySet.has(deduction.day)) continue;
     deductions += deduction.amount;
+  }
+  for (const s of input.settlements) {
+    if (s.deletedAt || s.kind !== 'rebate' || !daySet.has(s.day)) continue;
+    income += s.amount;
   }
   expenses += recurringTotal(input.recurring, days);
 

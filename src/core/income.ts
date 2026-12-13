@@ -5,6 +5,8 @@ export interface TxnMath {
   platformCut: Piasters;
   /** حق المنصة اللي بقى عليّ لأني قبضت الأوردر كاش (نموذج الدين). */
   debtDelta: Piasters;
+  /** اللي اتخصم من رصيد المحفظة المقدّمة (نموذج المحفظة). */
+  walletDelta: Piasters;
   /** كسبي أنا من الأوردر بعد كل حاجة. */
   mine: Piasters;
   /** تأثير على الكاش اللي في إيدي. */
@@ -80,9 +82,14 @@ export function txnMath(txn: Pick<Txn,
     ? Math.min(gross, baseCut + companyDiscount)
     : 0;
 
+  // نموذج المحفظة (inDrive): الرسم بيتخصم من رصيد مقدّم، مش من الكاش
+  // ومش بيتحوّل لدين. الكاش اللي بيقبضه بيفضل معاه.
+  const isWallet = txn.rule.cashModel === 'wallet';
+  const walletDelta = isWallet ? -(baseCut + companyDiscount) : 0;
+
   // أوبر وأمثالها: أنا قبضت الأجرة كلها كاش، فحق المنصة بقى عليّ.
   // الكارت بيتخصم منه أوتوماتيك، فمفيش دين.
-  const debtDelta = isCash && txn.rule.model === 'commission' ? baseCut : 0;
+  const debtDelta = !isWallet && isCash && txn.rule.model === 'commission' ? baseCut : 0;
 
   // الكارت: المنصة بتحوّله لي بعدين، فبيبقى مستحق عليهم.
   const receivableDelta = isCash ? 0 : Math.max(0, myBase - companyDiscount);
@@ -90,6 +97,7 @@ export function txnMath(txn: Pick<Txn,
   return {
     platformCut: baseCut + companyDiscount,
     debtDelta,
+    walletDelta,
     mine,
     cashDelta,
     companyCashDelta,

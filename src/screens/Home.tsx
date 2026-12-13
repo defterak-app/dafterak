@@ -227,7 +227,7 @@ export default function HomeScreen() {
             sub={totals.cashOnHand < 0 ? 'صرفت من جيبك أكتر من الكاش المسجل' : undefined}
           />
           <Stat
-            label="اللي ليّ"
+            label="اللي بتاعي"
             value={formatMoneyLabel(totals.myCash, numerals)}
             tone={totals.myCash < 0 ? 'danger' : 'mine'}
             icon="wallet"

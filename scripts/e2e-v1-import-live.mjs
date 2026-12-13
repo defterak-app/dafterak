@@ -35,7 +35,7 @@ log('DIALOG TITLE:', await dialog.locator('.sheet-head').innerText());
 log('DIALOG TEXT:', (await dialog.innerText()).replace(/\n+/g, ' | '));
 await page.screenshot({ path: `${OUT}/02-v1-confirm.png` });
 
-await dialog.getByRole('button', { name: 'ارجع النسخة' }).click();
+await dialog.getByRole('button', { name: 'رجّع النسخة' }).click();
 await page.waitForTimeout(1600);
 log('TOAST:', JSON.stringify((await page.locator('.toast').innerText().catch(() => '(none)')).trim()));
 

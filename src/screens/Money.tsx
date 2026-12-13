@@ -203,12 +203,12 @@ export default function MoneyScreen() {
                   خط التحذير اللي انت محدده اتعدّى يوم {formatDayShort(debt.crossedDay, numerals)}.
                 </p>
               ) : null}
-              {facts?.sendsNotice ? (
-                <button className="btn btn-primary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setNoticeOpen(true)}>
-                  <Icon name="alert" size={16} />
-                  وصلني إشعار من {profile?.platform || 'المنصة'}
-                </button>
-              ) : null}
+              <button className="btn btn-primary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setNoticeOpen(true)}>
+                <Icon name="alert" size={16} />
+                {facts?.sendsNotice
+                  ? `وصلني إشعار من ${profile?.platform || 'المنصة'}`
+                  : 'سجّل إشعار من المنصة'}
+              </button>
               <button className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 8 }} onClick={() => setPaymentOpen(true)}>
                 <Icon name="plus" size={16} />
                 سجّل دفعة للمنصة

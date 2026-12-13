@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatDayShort, monthLabel, startOfMonth, todayKey } from '../core/dates';
-import { formatMoney } from '../core/money';
+import { formatMoney, formatMoneyLabel } from '../core/money';
 import { expenseLabel, expenseTypesFor } from '../core/presets';
 import { deleteRecurring, softDeleteExpense, restoreExpense } from '../core/repo';
 import { refresh, scopedRows, selectedProfile, showToast, useApp } from '../store';
@@ -143,7 +143,7 @@ export default function ExpensesScreen() {
                             {expense.note || (expense.liters ? `${expense.liters} لتر` : 'مصروف')}
                           </span>
                         </span>
-                        <span className="list-row-value tone-danger num">-{formatMoney(expense.amount, numerals)}</span>
+                        <span className="list-row-value tone-danger num">{formatMoneyLabel(-expense.amount, numerals)}</span>
                         <button className="icon-btn" aria-label="حذف" onClick={() => setConfirmId(expense.id)}>
                           <Icon name="trash" size={18} />
                         </button>

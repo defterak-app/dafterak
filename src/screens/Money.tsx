@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatDayShort, monthLabel, todayKey } from '../core/dates';
-import { formatMoney } from '../core/money';
+import { formatMoney, formatMoneyLabel } from '../core/money';
 import {
   markSettlementReceived, softDeleteDeduction, softDeleteSettlement, restoreDeduction, restoreSettlement,
 } from '../core/repo';
@@ -184,7 +184,7 @@ export default function MoneyScreen() {
                       </span>
                       <span className="list-row-sub">{formatDayShort(deduction.day, numerals)}</span>
                     </span>
-                    <span className="list-row-value tone-danger num">-{formatMoney(deduction.amount, numerals)}</span>
+                    <span className="list-row-value tone-danger num">{formatMoneyLabel(-deduction.amount, numerals)}</span>
                     <button
                       className="icon-btn"
                       aria-label="حذف الخصم"

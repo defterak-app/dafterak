@@ -21,7 +21,7 @@ async function addOrder(page,digits){await page.locator('.fab').click();await pa
   await page.getByRole('button',{name:/الخصومات والمستحقات/}).click(); await page.waitForTimeout(600);
   const t=await page.locator('body').innerText();
   log('didi shows the amount owed', /حسابي مع ديدي/.test(t) && /20\.00/.test(t), t.replace(/\n+/g,' | ').slice(0,120));
-  log('didi shows no notice action and no methods', !/وصلني إشعار/.test(t) && !/كود ٧٨٨/.test(t), 'ok');
+  log('didi has a neutral notice action and no methods', /سجّل إشعار من المنصة/.test(t) && !/كود ٧٨٨/.test(t), 'ok');
   await page.screenshot({path:`${OUT}/didi-money-390.png`});
   log('no console errors (didi)', page.__e.length===0, JSON.stringify(page.__e.slice(0,2)));
   await ctx.close();

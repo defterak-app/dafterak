@@ -175,8 +175,9 @@ export default function MoneyScreen() {
                       <Icon name={move.sign > 0 ? 'plus' : 'minus'} size={18} />
                     </span>
                     <span className="list-row-main">
-                      <span className={`list-row-title num ${move.sign < 0 ? 'tone-company' : 'tone-mine'}`}>
-                        {move.sign > 0 ? '+' : '−'}{formatMoney(move.amount, numerals)} جنيه
+                      <span className={`list-row-title ${move.sign < 0 ? 'tone-company' : 'tone-mine'}`}>
+                        {/* الإشارة لازم تفضل على شمال الرقم حتى في سياق عربي */}
+                        <span className="num" dir="ltr">{move.sign > 0 ? '+' : '−'}{formatMoney(move.amount, numerals)}</span> جنيه
                       </span>
                       <span className="list-row-sub">
                         {move.label} · {formatDayShort(move.day, numerals)}

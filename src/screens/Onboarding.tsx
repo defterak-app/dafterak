@@ -202,21 +202,15 @@ export default function OnboardingScreen() {
 
               <div className="field">
                 <span className="field-label">الدخل بيتحسب إزاي</span>
-                <div style={{ display: 'grid', gap: 8 }}>
+                <div className="chip-row wrap">
                   {MODELS.map((item) => (
                     <button
                       key={item.model}
-                      className="card card-tight"
-                      style={{
-                        textAlign: 'start',
-                        borderColor: model === item.model ? 'var(--brand)' : 'var(--line)',
-                      }}
+                      type="button"
+                      className={`chip ${model === item.model ? 'is-active' : ''}`}
                       onClick={() => setModel(item.model)}
                     >
-                      <div className="row-between">
-                        <span style={{ fontWeight: 600 }}>{item.label}</span>
-                        {model === item.model ? <Icon name="check" size={18} style={{ color: 'var(--brand)' }} /> : null}
-                      </div>
+                      {item.label}
                     </button>
                   ))}
                 </div>

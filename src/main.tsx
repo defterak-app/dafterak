@@ -12,9 +12,21 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 );
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  // عامل الخدمة بيشتغل بالشبكة الأول، فالتحديث بيوصل على طول.
+  // ولو في نسخة جديدة جاهزة، بنعمل تحديث واحد بس عشان مانعملش لوب.
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      /* الأوفلاين بيشتغل بعد أول تحميل ناجح */
-    });
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => registration.update().catch(() => undefined))
+      .catch(() => {
+        /* الأوفلاين بيشتغل بعد أول تحميل ناجح */
+      });
+  });
+
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
   });
 }

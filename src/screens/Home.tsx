@@ -171,7 +171,7 @@ export default function HomeScreen() {
             ) : (
               <>
                 الكاش كله <span className="num strong">{formatMoneyLabel(totals.cashOnHand, numerals)}</span> · اللي بتاعي{' '}
-                <span className="num strong tone-mine">{formatMoneyLabel(totals.myCash, numerals)}</span>
+                <span className="num strong tone-mine">{formatMoneyLabel(myCashShown, numerals)}</span>
               </>
             )}
           </div>

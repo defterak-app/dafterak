@@ -28,6 +28,12 @@ export function formatMoney(p: Piasters, numerals: NumeralStyle = 'latin', opts?
   return numerals === 'arabic' ? toArabicDigits(withSign) : withSign;
 }
 
+/** مبلغ في جملة: السالب بيتقرأ بكلمة «ناقص» قبل الرقم، زي ما بنقولها */
+export function formatMoneyLabel(p: Piasters, numerals: NumeralStyle = 'latin', opts?: { cents?: boolean }): string {
+  if (p < 0) return `ناقص ${formatMoney(-p, numerals, opts)}`;
+  return formatMoney(p, numerals, opts);
+}
+
 /** مبلغ مختصر للأرقام الكبيرة: 12,500 */
 export function formatMoneyShort(p: Piasters, numerals: NumeralStyle = 'latin'): string {
   const pounds = Math.round(Math.abs(p) / 100);

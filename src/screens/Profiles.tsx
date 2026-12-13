@@ -54,7 +54,7 @@ export default function ProfilesScreen() {
 
         <button className="btn btn-primary btn-block" onClick={() => setCreating(true)}>
           <Icon name="plus" size={18} />
-          زوّد ملف شغل
+          ضيف ملف شغل
         </button>
 
         {archived.length > 0 ? (
@@ -66,7 +66,6 @@ export default function ProfilesScreen() {
                   <span className="list-icon"><Icon name={vehicleIcon(profile.vehicle)} size={18} /></span>
                   <span className="list-row-main">
                     <span className="list-row-title">{profile.name}</span>
-                    <span className="list-row-sub">مؤرشف · بياناته محفوظة</span>
                   </span>
                   <button
                     className="btn btn-sm btn-secondary"
@@ -101,8 +100,8 @@ export default function ProfilesScreen() {
 
       <Confirm
         open={Boolean(archiveTarget)}
-        title="تأرشف ملف الشغل؟"
-        text="الملف هيختفي من القوايم، لكن كل أوردراته ومصاريفه بتفضل محفوظة، وتقدر ترجّعه في أي وقت."
+        title="تحطه في الأرشيف؟"
+        text="الملف هيختفي من القايمة، لكن كل أوردراته ومصاريفه بتفضل محفوظة، وتقدر ترجّعه في أي وقت."
         confirmLabel="أرشف"
         tone="brand"
         onCancel={() => setArchiveTarget(null)}
@@ -115,7 +114,7 @@ export default function ProfilesScreen() {
           }
           await refresh();
           setArchiveTarget(null);
-          showToast('اتأرشف الملف');
+          showToast('الملف اتحط في الأرشيف');
         }}
       />
     </>
@@ -226,15 +225,10 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
             </button>
           ))}
         </div>
-        {vehiclesForPlatform(platform || name).length < 4 ? (
-          <span className="field-hint">
-            {(platform || name || 'المنصة')} بتشتغل بـ{vehicleOptions(vehiclesForPlatform(platform || name)).map((v) => v.label).join(' أو ')}.
-          </span>
-        ) : null}
       </div>
 
       <div className="field">
-        <span className="field-label">نموذج الدخل</span>
+        <span className="field-label">الدخل بيتحسب إزاي</span>
         <div className="chip-row wrap">
           {MODELS.map((item) => (
             <button key={item.model} type="button" className={`chip ${model === item.model ? 'is-active' : ''}`} onClick={() => setModel(item.model)}>
@@ -242,7 +236,6 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
             </button>
           ))}
         </div>
-        <span className="field-hint">{MODELS.find((m) => m.model === model)?.hint}</span>
       </div>
 
       {model !== 'direct' ? (
@@ -276,7 +269,7 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
         </Field>
       </div>
 
-      <Field label="يوم القبض / التسوية">
+      <Field label="يوم القبض">
         <select className="select" value={settlementDay} onChange={(e) => setSettlementDay(Number(e.target.value))}>
           {DAY_NAMES_FULL.map((day, index) => (
             <option key={day} value={index}>{day}</option>
@@ -285,7 +278,7 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
       </Field>
 
       <div className="field">
-        <span className="field-label">حقول الأوردر الاختيارية</span>
+        <span className="field-label">حقول زيادة في الأوردر</span>
         <div className="chip-row wrap">
           {[
             { key: 'tips', label: 'بقشيش' },

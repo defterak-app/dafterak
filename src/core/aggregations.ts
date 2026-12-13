@@ -284,7 +284,7 @@ export function insights(days: DaySummary[], numerals: 'latin' | 'arabic'): stri
   const totalIncome = active.reduce((s, d) => s + d.income, 0);
   const totalExpenses = active.reduce((s, d) => s + d.expenses, 0);
   if (totalIncome > 0 && totalExpenses / totalIncome > 0.35) {
-    out.push('المصاريف بتاخد نسبة كبيرة من دخلك. راجع البنزين والصيانة.');
+    out.push('المصاريف بتاخد نسبة كبيرة من دخلك. بص على البنزين والصيانة.');
   }
   const zeroDays = days.filter((d) => d.orders === 0).length;
   if (zeroDays > days.length * 0.4) {

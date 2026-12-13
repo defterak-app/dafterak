@@ -90,7 +90,7 @@ export default function ExpensesScreen() {
           onChange={setTab}
           options={[
             { value: 'all', label: 'كل المصاريف' },
-            { value: 'recurring', label: 'متكررة شهريًا' },
+            { value: 'recurring', label: 'متكررة كل شهر' },
           ]}
         />
 
@@ -204,7 +204,7 @@ export default function ExpensesScreen() {
               </div>
             )}
             <p className="tiny muted">
-              الأنواع المتاحة لمركبتك: {activeTypes.map((t) => t.label).join(' · ')}
+              الأنواع اللي تخص مركبتك: {activeTypes.map((t) => t.label).join(' · ')}
             </p>
           </>
         )}

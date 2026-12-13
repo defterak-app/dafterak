@@ -3,7 +3,7 @@ import {
   compareProfiles, insights, recurringTotal, summarizeDay, summarizePeriod, weekRange, monthRange,
 } from '../core/aggregations';
 import { DAY_NAMES, addDays, formatDayShort, monthLabel, todayKey } from '../core/dates';
-import { formatMoney, formatPercent } from '../core/money';
+import { formatMoney, formatMoneyLabel, formatPercent } from '../core/money';
 import { renderStatement, shareStatement, openPrintView, statementFileName, statementRangeLabel } from '../core/statement';
 import { activeProfiles, scopedRows, showToast, updateSettings, useApp } from '../store';
 import { Icon } from '../ui/icons';
@@ -91,7 +91,7 @@ export default function ReportsScreen() {
       const result = await shareStatement(dataUrl, statementFileName(from));
       showToast(result === 'shared' ? 'الكشف جاهز للمشاركة' : 'اتحمّل الكشف على جهازك');
     } catch {
-      showToast('مش عارف أعمل الكشف دلوقتي. جرّب تاني.');
+      showToast('مش قادر أعمل الكشف دلوقتي. جرّب تاني.');
     }
     setBusy(false);
   }
@@ -110,7 +110,7 @@ export default function ReportsScreen() {
       });
       openPrintView(dataUrl);
     } catch {
-      showToast('مش عارف أعمل الكشف دلوقتي.');
+      showToast('مش قادر أعمل الكشف دلوقتي.');
     }
     setBusy(false);
   }
@@ -175,18 +175,18 @@ export default function ReportsScreen() {
                 <span className="col">
                   <span className="label">صافي الربح</span>
                   <span className={`num ${summary.net < 0 ? 'tone-danger' : 'tone-mine'}`} style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    {formatMoney(summary.net, numerals)}
+                    {formatMoneyLabel(summary.net, numerals)}
                   </span>
                 </span>
                 <span className="badge">{summary.orders} أوردر</span>
               </div>
               <div className="kpi-row" style={{ marginTop: 14 }}>
                 <div className="kpi">
-                  <span className="kpi-value tone-mine">{summary.perHour ? formatMoney(summary.perHour, numerals) : '—'}</span>
+                  <span className="kpi-value tone-mine">{summary.perHour ? formatMoneyLabel(summary.perHour, numerals) : '—'}</span>
                   <span className="kpi-label">ربح الساعة</span>
                 </div>
                 <div className="kpi">
-                  <span className="kpi-value">{summary.perKm ? formatMoney(summary.perKm, numerals) : '—'}</span>
+                  <span className="kpi-value">{summary.perKm ? formatMoneyLabel(summary.perKm, numerals) : '—'}</span>
                   <span className="kpi-label">ربح الكيلو</span>
                 </div>
                 <div className="kpi">
@@ -209,7 +209,7 @@ export default function ReportsScreen() {
 
             <div className="card">
               <div className="row-between" style={{ marginBottom: 10 }}>
-                <span className="section-title">دخل مقابل مصاريف</span>
+                <span className="section-title">الدخل والمصاريف</span>
                 <div className="chart-legend">
                   <span><span className="legend-dot" style={{ background: 'var(--mine)' }} />دخل</span>
                   <span><span className="legend-dot" style={{ background: 'var(--company)' }} />مصاريف</span>
@@ -245,8 +245,8 @@ export default function ReportsScreen() {
                   <span className="stat-sub">{formatDayShort(bestDay.day, numerals)}</span>
                 </div>
                 <div className="stat">
-                  <span className="stat-label">أضعف يوم</span>
-                  <span className="stat-value num" style={{ fontSize: 18 }}>{formatMoney(worstDay.net, numerals)}</span>
+                  <span className="stat-label">أقل يوم</span>
+                  <span className="stat-value num" style={{ fontSize: 18 }}>{formatMoneyLabel(worstDay.net, numerals)}</span>
                   <span className="stat-sub">{formatDayShort(worstDay.day, numerals)}</span>
                 </div>
               </div>
@@ -254,7 +254,7 @@ export default function ReportsScreen() {
               <div className="alert alert-company">
                 <Icon name="info" size={18} style={{ flex: '0 0 auto', marginTop: 1 }} />
                 <div>
-                  مفيش يوم رابح في الفترة دي. أقل خسارة كانت {formatMoney(worstDay.net, numerals)} جنيه يوم{' '}
+                  مفيش يوم رابح في الفترة دي. أقل خسارة كانت {formatMoney(-worstDay.net, numerals)} جنيه يوم{' '}
                   {formatDayShort(worstDay.day, numerals)}.
                 </div>
               </div>
@@ -262,7 +262,7 @@ export default function ReportsScreen() {
 
             {comparison.length > 1 ? (
               <div className="card">
-                <div className="section-title" style={{ marginBottom: 10 }}>أنهي ملف أربح لك؟</div>
+                <div className="section-title" style={{ marginBottom: 10 }}>أنهي ملف بيجيب لك أكتر؟</div>
                 <table className="table">
                   <thead>
                     <tr>
@@ -281,15 +281,15 @@ export default function ReportsScreen() {
                             {row.profile.name}
                           </span>
                         </td>
-                        <td className={row.summary.net < 0 ? 'tone-danger' : 'tone-mine'}>{formatMoney(row.summary.net, numerals)}</td>
-                        <td>{formatMoney(row.netPerHour, numerals)}</td>
-                        <td>{formatMoney(row.netPerOrder, numerals)}</td>
+                        <td className={row.summary.net < 0 ? 'tone-danger' : 'tone-mine'}>{formatMoneyLabel(row.summary.net, numerals)}</td>
+                        <td>{formatMoneyLabel(row.netPerHour, numerals)}</td>
+                        <td>{formatMoneyLabel(row.netPerOrder, numerals)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 <p className="tiny muted" style={{ marginTop: 8 }}>
-                  الأعلى فوق. قارن بالساعة مش بالإجمالي، لأن الوقت هو أغلى حاجة عندك.
+                  الأحسن فوق. قارن بالساعة مش بالإجمالي، لأن وقتك هو أغلى حاجة عندك.
                 </p>
               </div>
             ) : null}

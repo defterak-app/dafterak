@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { summarizeDay } from '../core/aggregations';
 import { addDays, formatDayFull, formatTime, friendlyDay, todayKey } from '../core/dates';
-import { formatMoney } from '../core/money';
+import { formatMoney, formatMoneyLabel } from '../core/money';
 import { expenseLabel } from '../core/presets';
 import { txnMath } from '../core/income';
 import { closeDay, reopenDay, softDeleteExpense, softDeleteTxn, restoreExpense, restoreTxn } from '../core/repo';
@@ -57,7 +57,7 @@ export default function HistoryScreen({ day }: { day?: string }) {
 
   return (
     <>
-      <ScreenHead title="السجل" sub="كل يوم بشغله وأرقامه" />
+      <ScreenHead title="السجل" sub="كل يوم شغل بأرقامه" />
       <div className="screen">
         <input
           className="input"
@@ -144,7 +144,7 @@ export default function HistoryScreen({ day }: { day?: string }) {
                       </span>
                     </span>
                     <span className={`list-row-value num ${summary.net < 0 ? 'tone-danger' : 'tone-mine'}`}>
-                      {formatMoney(summary.net, numerals)}
+                      {formatMoneyLabel(summary.net, numerals)}
                     </span>
                     <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
                   </button>
@@ -214,7 +214,7 @@ function DayDetail({ day, onBack }: { day: string; onBack: () => void }) {
             <div>
               <div className="stat-label">صافي</div>
               <div className={`stat-value num ${summary.net < 0 ? 'tone-danger' : ''}`} style={{ fontSize: 18 }}>
-                {formatMoney(summary.net, numerals)}
+                {formatMoneyLabel(summary.net, numerals)}
               </div>
             </div>
           </div>
@@ -266,7 +266,7 @@ function DayDetail({ day, onBack }: { day: string; onBack: () => void }) {
                     <span className="list-row-title">{expenseLabel(expense.type)}</span>
                     <span className="list-row-sub">{expense.note || formatTime(expense.ts, numerals)}</span>
                   </span>
-                  <span className="list-row-value tone-danger num">-{formatMoney(expense.amount, numerals)}</span>
+                  <span className="list-row-value tone-danger num">{formatMoneyLabel(-expense.amount, numerals)}</span>
                 </div>
               ))}
             </div>
@@ -286,9 +286,8 @@ function DayDetail({ day, onBack }: { day: string; onBack: () => void }) {
                   </span>
                   <span className="list-row-main">
                     <span className="list-row-title">{deduction.reason || 'خصم'}</span>
-                    <span className="list-row-sub">خصم من المنصة</span>
                   </span>
-                  <span className="list-row-value tone-danger num">-{formatMoney(deduction.amount, numerals)}</span>
+                  <span className="list-row-value tone-danger num">{formatMoneyLabel(-deduction.amount, numerals)}</span>
                 </div>
               ))}
             </div>

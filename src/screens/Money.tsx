@@ -68,12 +68,12 @@ export default function MoneyScreen() {
 
   return (
     <>
-      <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه، والخصومات عليك" onBack={() => nav.go('settings')} />
+      <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه عندهم، والخصومات اللي عليك" onBack={() => nav.go('settings')} />
       <div className="screen">
         <div className="card">
           <div className="row-between">
             <span className="col">
-              <span className="label">مستحقات لسه جاية</span>
+              <span className="label">مستحقات لسه عندهم</span>
               <span className="num" style={{ fontSize: 30, fontWeight: 700, color: 'var(--company)' }}>
                 {formatMoney(pendingTotal, numerals)}
               </span>
@@ -120,7 +120,7 @@ export default function MoneyScreen() {
           <EmptyState
             icon="card"
             title="مفيش مستحقات معلقة"
-            text="لو عندك أوردرات كارت وفلوسها لسه ماوصلتش، سجّلها هنا عشان تعرف لك كام عند المنصة."
+            text="لو عندك أوردرات كارت وفلوسها لسه ماوصلتش، سجّلها هنا عشان تعرف ليك كام عند المنصة."
           />
         )}
 

@@ -68,7 +68,6 @@ export default function OnboardingScreen() {
     await refresh();
   }
 
-  const modelInfo = MODELS.find((m) => m.model === model);
   const allowedVehicles = vehiclesForPreset(preset);
   const ruleLabelText = model === 'company_cash' ? 'حقي في الأوردر' : model === 'commission' ? 'عمولة المنصة' : '';
 
@@ -102,7 +101,7 @@ export default function OnboardingScreen() {
               </div>
               <div className="section-head">
                 <span className="section-title">هتشتغل على إيه؟</span>
-                <span className="tiny muted">تقدر تزوّد بعدين</span>
+                <span className="tiny muted">تقدر تضيف بعدين</span>
               </div>
               <div style={{ display: 'grid', gap: 10 }}>
                 {PRESETS.map((item) => (
@@ -120,10 +119,6 @@ export default function OnboardingScreen() {
                     </span>
                     <span className="col" style={{ gap: 2 }}>
                       <span style={{ fontWeight: 600 }}>{item.label}</span>
-                      <span className="tiny muted">
-                        {MODELS.find((m) => m.model === item.model)?.label} ·{' '}
-                        {vehicleOptions(vehiclesForPreset(item)).map((v) => v.label).join(' · ')}
-                      </span>
                     </span>
                     <Icon name="chevron" size={18} style={{ marginInlineStart: 'auto', color: 'var(--ink-3)' }} />
                   </button>
@@ -138,7 +133,6 @@ export default function OnboardingScreen() {
                   </span>
                   <span className="col" style={{ gap: 2 }}>
                     <span style={{ fontWeight: 600 }}>أنا هظبطه بنفسي</span>
-                    <span className="tiny muted">شغل حر، شركة، أو أي منصة</span>
                   </span>
                 </button>
               </div>
@@ -148,11 +142,11 @@ export default function OnboardingScreen() {
           {step === 1 ? (
             <>
               <div>
-                <div className="topbar-title" style={{ fontSize: 24 }}>بتروح الشغل بإيه؟</div>
+                <div className="topbar-title" style={{ fontSize: 24 }}>هتشتغل بإيه؟</div>
                 <p className="muted tiny" style={{ marginTop: 6 }}>
                   {allowedVehicles.length === 1
-                    ? `${preset?.label ?? 'المنصة'} بتشتغل بـ${vehicleOptions(allowedVehicles)[0].label} بس.`
-                    : 'ده بيحدد المصاريف اللي بتظهرلك.'}
+                    ? `${preset?.label ?? 'المنصة'} شغلها بـ${vehicleOptions(allowedVehicles)[0].label} بس.`
+                    : 'ده اللي بيحدد المصاريف اللي هتظهرلك.'}
                 </p>
               </div>
               <div className={`vehicle-grid ${allowedVehicles.length === 1 ? 'is-single' : ''}`}>
@@ -177,7 +171,6 @@ export default function OnboardingScreen() {
                     </span>
                     <span className="col" style={{ gap: 2 }}>
                       <span style={{ fontWeight: 600 }}>{item.label}</span>
-                      <span className="tiny muted">{item.hint}</span>
                     </span>
                   </button>
                 ))}
@@ -208,7 +201,7 @@ export default function OnboardingScreen() {
               </div>
 
               <div className="field">
-                <span className="field-label">نموذج الدخل</span>
+                <span className="field-label">الدخل بيتحسب إزاي</span>
                 <div style={{ display: 'grid', gap: 8 }}>
                   {MODELS.map((item) => (
                     <button
@@ -224,11 +217,9 @@ export default function OnboardingScreen() {
                         <span style={{ fontWeight: 600 }}>{item.label}</span>
                         {model === item.model ? <Icon name="check" size={18} style={{ color: 'var(--brand)' }} /> : null}
                       </div>
-                      <div className="tiny muted" style={{ marginTop: 4, lineHeight: 1.6 }}>{item.hint}</div>
                     </button>
                   ))}
                 </div>
-                {modelInfo ? <span className="field-hint">{modelInfo.example}</span> : null}
               </div>
 
               {model !== 'direct' ? (
@@ -291,7 +282,7 @@ export default function OnboardingScreen() {
               </div>
               {(ceilingText || goalText) ? (
                 <p className="tiny muted">
-                  {ceilingText ? `هنبهك لما كاش الشركة يوصل ${formatMoney(parsePoundsToPiasters(ceilingText) ?? 0)} جنيه. ` : ''}
+                  {ceilingText ? `هنقولك أول ما كاش الشركة يوصل ${formatMoney(parsePoundsToPiasters(ceilingText) ?? 0)} جنيه. ` : ''}
                   {goalText ? `وهدفك اليومي ${formatMoney(parsePoundsToPiasters(goalText) ?? 0)} جنيه.` : ''}
                 </p>
               ) : null}

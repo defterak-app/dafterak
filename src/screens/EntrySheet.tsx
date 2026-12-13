@@ -213,7 +213,7 @@ export default function EntrySheet({ open, txnId, onClose }: { open: boolean; tx
               <span className="num strong tone-company">{formatMoney(preview.platformCut)}</span>
             </div>
             <div className="row-between tiny" style={{ marginTop: 4 }}>
-              <span className="muted">ليّ من الأوردر</span>
+              <span className="muted">كسبي من الأوردر</span>
               <span className="num strong tone-mine">{formatMoney(preview.myBase)}</span>
             </div>
             <div className="row-between tiny" style={{ marginTop: 4 }}>
@@ -230,7 +230,7 @@ export default function EntrySheet({ open, txnId, onClose }: { open: boolean; tx
           aria-expanded={extrasOpen}
         >
           <Icon name="plus" size={16} />
-          {extrasOpen ? 'اقفل التفاصيل' : 'تفاصيل أكتر (اختياري)'}
+          {extrasOpen ? 'اقفل التفاصيل' : 'تفاصيل أكتر (لو حابب)'}
         </button>
 
         {extrasOpen ? (
@@ -246,12 +246,12 @@ export default function EntrySheet({ open, txnId, onClose }: { open: boolean; tx
               </Field>
             ) : null}
             {showBonus ? (
-              <Field label="حافز أو بونص (جنيه)">
+              <Field label="حافز (جنيه)">
                 <input className="input num" inputMode="decimal" value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="0" />
               </Field>
             ) : null}
             {showRoad ? (
-              <Field label="رسوم طريق أو باركينج دفعتها (جنيه)">
+              <Field label="رسوم طريق أو باركينج (جنيه)">
                 <input className="input num" inputMode="decimal" value={roadFee} onChange={(e) => setRoadFee(e.target.value)} placeholder="0" />
               </Field>
             ) : null}

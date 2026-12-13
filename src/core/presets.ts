@@ -2,31 +2,25 @@ import type {
   ExpenseType, IncomeModel, ProfileRules, Settings, VehicleKind,
 } from './types';
 
-export const VEHICLES: { kind: VehicleKind; label: string; hint: string }[] = [
-  { kind: 'motorcycle', label: 'موتوسيكل', hint: 'أسرع في الزحمة' },
-  { kind: 'car', label: 'عربية', hint: 'تكييف وشنطة' },
-  { kind: 'bike', label: 'عجلة', hint: 'من غير بنزين' },
-  { kind: 'walk', label: 'مشي', hint: 'دليفري قريب' },
+export const VEHICLES: { kind: VehicleKind; label: string }[] = [
+  { kind: 'motorcycle', label: 'موتوسيكل' },
+  { kind: 'car', label: 'عربية' },
+  { kind: 'bike', label: 'عجلة' },
+  { kind: 'walk', label: 'مشي' },
 ];
 
-export const MODELS: { model: IncomeModel; label: string; hint: string; example: string }[] = [
+export const MODELS: { model: IncomeModel; label: string }[] = [
   {
     model: 'company_cash',
     label: 'كاش للشركة',
-    hint: 'بتاخد الكاش من العميل وتسلمه للشركة، وليك مبلغ ثابت أو نسبة على كل أوردر',
-    example: 'زي دليفري المطاعم',
   },
   {
     model: 'commission',
     label: 'رحلة بعمولة',
-    hint: 'الرحلة بقيمة، والمنصة بتاخد نسبة منها، والكاش أو الكارت بيعدي عليك',
-    example: 'زي تطبيقات النقل',
   },
   {
     model: 'direct',
     label: 'مبلغ مباشر',
-    hint: 'اللي بتقبضه كله ليك، مفيش عمولة',
-    example: 'شغل حر أو عميل مباشر',
   },
 ];
 
@@ -34,9 +28,8 @@ export const EXPENSE_TYPES: {
   type: ExpenseType;
   label: string;
   vehicles: VehicleKind[] | 'all';
-  hint?: string;
 }[] = [
-  { type: 'fuel', label: 'بنزين', vehicles: ['car', 'motorcycle'], hint: 'اكتب اللترات لو عايز تحسب الاستهلاك' },
+  { type: 'fuel', label: 'بنزين', vehicles: ['car', 'motorcycle'] },
   { type: 'oil', label: 'زيت', vehicles: ['car', 'motorcycle'] },
   { type: 'maintenance', label: 'صيانة', vehicles: ['car', 'motorcycle', 'bike'] },
   { type: 'wash', label: 'غسيل', vehicles: ['car', 'motorcycle', 'bike'] },

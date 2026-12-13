@@ -36,7 +36,7 @@ function PhotoField({ value, onChange }: { value: string | null; onChange: (valu
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="field">
-      <span className="field-label">صورة الإثبات (اختياري)</span>
+      <span className="field-label">صورة الإثبات (لو حابب)</span>
       <div className="row" style={{ gap: 10 }}>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => inputRef.current?.click()}>
           <Icon name="upload" size={16} />
@@ -200,8 +200,7 @@ export function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => 
       <label className="row" style={{ gap: 10, padding: '4px 0' }}>
         <input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} style={{ width: 22, height: 22 }} />
         <span className="col">
-          <span style={{ fontWeight: 500 }}>مصروف متكرر شهري</span>
-          <span className="tiny muted">قسط أو باقة نت: بيتوزع على أيام الشهر لوحده، مش بيتسجل كمصروف كامل</span>
+          <span style={{ fontWeight: 500 }}>مصروف بيتكرر كل شهر</span>
         </span>
       </label>
     </Sheet>

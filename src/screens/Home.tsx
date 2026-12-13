@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ledgerTotals, summarizeDay } from '../core/aggregations';
 import { formatDayFull, formatTime, friendlyDay, todayKey } from '../core/dates';
-import { formatMoney } from '../core/money';
+import { formatMoney, formatMoneyLabel } from '../core/money';
 import { expenseLabel } from '../core/presets';
 import { txnMath } from '../core/income';
 import { closeDay, reopenDay, softDeleteExpense, softDeleteTxn, restoreExpense, restoreTxn } from '../core/repo';
@@ -61,7 +61,7 @@ export default function HomeScreen() {
     const list = await closeDay(today, state.settings.closedDays, state.settings.lastClosedDay);
     await refresh();
     setCloseOpen(false);
-    showToast('اليوم اتقفل واتأرشف', 'رجّعه', async () => {
+    showToast('اليوم اتقفل واتحفظ في السجل', 'رجّعه', async () => {
       await reopenDay(today, list, today);
       await refresh();
       showToast('اليوم رجع مفتوح');
@@ -138,8 +138,8 @@ export default function HomeScreen() {
             <span className="hero-unit">جنيه</span>
           </div>
           <div className="hero-note">
-            من إجمالي كاش <span className="num strong">{formatMoney(totals.cashOnHand, numerals)}</span> · اللي بتاعي{' '}
-            <span className="num strong tone-mine">{formatMoney(totals.myCash, numerals)}</span>
+            الكاش كله <span className="num strong">{formatMoneyLabel(totals.cashOnHand, numerals)}</span> · اللي بتاعي{' '}
+            <span className="num strong tone-mine">{formatMoneyLabel(totals.myCash, numerals)}</span>
           </div>
 
           {ceiling > 0 ? (
@@ -201,7 +201,7 @@ export default function HomeScreen() {
             <div>
               <div className="stat-label">صافي اليوم</div>
               <div className={`stat-value num ${day.net < 0 ? 'tone-danger' : ''}`} style={{ fontSize: 18 }}>
-                {formatMoney(day.net, numerals)}
+                {formatMoneyLabel(day.net, numerals)}
               </div>
             </div>
           </div>
@@ -221,17 +221,16 @@ export default function HomeScreen() {
         <div className="stat-grid">
           <Stat
             label="كاش معايا"
-            value={formatMoney(totals.cashOnHand, numerals)}
+            value={formatMoneyLabel(totals.cashOnHand, numerals)}
             tone={totals.cashOnHand < 0 ? 'danger' : undefined}
             icon="cash"
-            sub={totals.cashOnHand < 0 ? 'صرفت من جيبك أكتر من الكاش المسجل' : 'اللي في إيدي فعلاً'}
+            sub={totals.cashOnHand < 0 ? 'صرفت من جيبك أكتر من الكاش المسجل' : undefined}
           />
           <Stat
-            label="منه بتاعي"
-            value={formatMoney(totals.myCash, numerals)}
+            label="اللي ليّ"
+            value={formatMoneyLabel(totals.myCash, numerals)}
             tone={totals.myCash < 0 ? 'danger' : 'mine'}
             icon="wallet"
-            sub="بعد فلوس الشركة"
           />
         </div>
 
@@ -243,8 +242,7 @@ export default function HomeScreen() {
                   <Icon name="card" size={18} />
                 </span>
                 <span className="col">
-                  <span style={{ fontWeight: 600 }}>مستحقات لسه جاية</span>
-                  <span className="tiny muted">فلوس كارت المنصة اللي لسه ماوصلتش</span>
+                  <span style={{ fontWeight: 600 }}>مستحقات لسه عندهم</span>
                 </span>
               </span>
               <span className="row" style={{ gap: 6 }}>
@@ -315,7 +313,7 @@ export default function HomeScreen() {
                     <span className="col" style={{ gap: 2, minWidth: 0 }}>
                       <span className="list-row-title num">{formatMoney(txn.gross, numerals)} جنيه</span>
                       <span className="list-row-sub">
-                        {formatTime(txn.ts, numerals)} · ليّ <span className="num">{formatMoney(math.mine, numerals)}</span>
+                        {formatTime(txn.ts, numerals)} · كسبي <span className="num">{formatMoneyLabel(math.mine, numerals)}</span>
                         {txn.note ? ` · ${txn.note}` : ''}
                       </span>
                     </span>
@@ -352,7 +350,7 @@ export default function HomeScreen() {
                     <span className="list-row-title">{expenseLabel(expense.type)}</span>
                     <span className="list-row-sub">{expense.note || formatTime(expense.ts, numerals)}</span>
                   </span>
-                  <span className="list-row-value tone-danger num">-{formatMoney(expense.amount, numerals)}</span>
+                  <span className="list-row-value tone-danger num">{formatMoneyLabel(-expense.amount, numerals)}</span>
                   <button
                     className="icon-btn"
                     aria-label="حذف المصروف"
@@ -384,7 +382,6 @@ export default function HomeScreen() {
               </span>
               <span className="col">
                 <span style={{ fontWeight: 600 }}>المركبة والصيانة</span>
-                <span className="tiny muted">العداد، الزيت، وتكلفة الكيلو</span>
               </span>
             </span>
             <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
@@ -427,11 +424,11 @@ export default function HomeScreen() {
           <hr className="divider" style={{ margin: '8px 0' }} />
           <div className="row-between">
             <span className="strong">صافي اليوم</span>
-            <span className={`num strong ${day.net < 0 ? 'tone-danger' : 'tone-mine'}`}>{formatMoney(day.net, numerals)}</span>
+            <span className={`num strong ${day.net < 0 ? 'tone-danger' : 'tone-mine'}`}>{formatMoneyLabel(day.net, numerals)}</span>
           </div>
         </div>
         <p className="tiny muted">
-          الإقفال بيأرشف اليوم بس، ومش بيمنعك تعدّل. تقدر ترجّعه في أي وقت.
+          الإقفال بيحفظ اليوم في السجل، ومش بيمنعك تعدّل. وتقدر ترجّعه في أي وقت.
         </p>
       </Sheet>
 

@@ -122,7 +122,7 @@ export default function SettingsScreen() {
     }
     if (pinStep === 'new') {
       if (pinValue.length !== 4) {
-        setPinError('الرقم ٤ خانات');
+        setPinError('الرقم لازم ٤ خانات');
         return;
       }
       setPinFirst(pinValue);
@@ -180,7 +180,6 @@ export default function SettingsScreen() {
               </span>
               <span className="list-row-main">
                 <span className="list-row-title">{profile.name}</span>
-                <span className="list-row-sub">{profile.platform} · {profile.rules.mode === 'percent' ? `${profile.rules.rateBp / 100}٪` : `${profile.rules.fixedFee / 100} جنيه`}</span>
               </span>
               <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
             </button>
@@ -188,15 +187,13 @@ export default function SettingsScreen() {
           <button className="list-row" onClick={() => nav.go('profiles')}>
             <span className="list-icon"><Icon name="plus" size={18} /></span>
             <span className="list-row-main">
-              <span className="list-row-title">زوّد ملف شغل</span>
-              <span className="list-row-sub">منصة تانية، مركبة تانية، أو شغل حر</span>
+              <span className="list-row-title">ضيف ملف شغل</span>
             </span>
           </button>
           <button className="list-row" onClick={() => nav.go('deductions')}>
             <span className="list-icon"><Icon name="minus" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">الخصومات والمستحقات</span>
-              <span className="list-row-sub">خصومات المنصة، فلوس الكارت اللي لسه، وتسليم الكاش</span>
             </span>
             <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
@@ -204,7 +201,6 @@ export default function SettingsScreen() {
             <span className="list-icon"><Icon name="shift" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">الورديات</span>
-              <span className="list-row-sub">ساعات الشغل وربح الساعة</span>
             </span>
             <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
@@ -212,7 +208,6 @@ export default function SettingsScreen() {
             <span className="list-icon"><Icon name="wrench" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">المركبة والصيانة</span>
-              <span className="list-row-sub">العداد، التذكيرات، وتكلفة الكيلو</span>
             </span>
             <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
@@ -263,7 +258,6 @@ export default function SettingsScreen() {
             <span className="list-icon"><Icon name="lock" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">{settings.pinHash ? 'تغيير الرقم السري' : 'اقفل التطبيق برقم سري'}</span>
-              <span className="list-row-sub">{settings.pinHash ? 'مفعّل · ٤ خانات' : 'اختياري'}</span>
             </span>
             <Icon name="chevron" size={16} style={{ color: 'var(--ink-3)' }} />
           </button>
@@ -278,7 +272,6 @@ export default function SettingsScreen() {
               <span className="list-icon tone-danger"><Icon name="close" size={18} /></span>
               <span className="list-row-main">
                 <span className="list-row-title">شيل القفل</span>
-                <span className="list-row-sub">التطبيق هيفتح على طول</span>
               </span>
             </button>
           ) : null}
@@ -290,28 +283,24 @@ export default function SettingsScreen() {
             <span className="list-icon"><Icon name="download" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">تصدير نسخة كاملة (JSON)</span>
-              <span className="list-row-sub">{lastBackup ? `آخر نسخة ${lastBackup.toLocaleDateString('ar-EG')}` : 'ملف واحد فيه كل حاجة'}</span>
             </span>
           </button>
           <button className="list-row" onClick={exportCsv}>
             <span className="list-icon"><Icon name="receipt" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">تصدير CSV (إكسل)</span>
-              <span className="list-row-sub">الأوردرات والمصاريف في ملفين</span>
             </span>
           </button>
           <button className="list-row" onClick={() => fileRef.current?.click()}>
             <span className="list-icon"><Icon name="upload" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">استيراد نسخة</span>
-              <span className="list-row-sub">بيستبدل البيانات الحالية</span>
             </span>
           </button>
           <div className="list-row">
             <span className="list-icon"><Icon name="bell" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title">فكّرني كل</span>
-              <span className="list-row-sub">بينبهك لو عدّت المدة من غير نسخة</span>
             </span>
             <select
               className="select"
@@ -351,7 +340,6 @@ export default function SettingsScreen() {
             <span className="list-icon tone-danger"><Icon name="trash" size={18} /></span>
             <span className="list-row-main">
               <span className="list-row-title tone-danger">امسح كل البيانات</span>
-              <span className="list-row-sub">مفيش رجوع بعد التأكيد</span>
             </span>
           </button>
         </div>
@@ -427,9 +415,9 @@ export default function SettingsScreen() {
 
       <Confirm
         open={Boolean(importPreview)}
-        title="ترجع النسخة دي؟"
+        title="أرجّع النسخة دي؟"
         text={importPreview ? importSummary(importPreview) : ''}
-        confirmLabel="ارجع النسخة"
+        confirmLabel="رجّع النسخة"
         tone="brand"
         onCancel={() => setImportPreview(null)}
         onConfirm={() => void applyImport()}

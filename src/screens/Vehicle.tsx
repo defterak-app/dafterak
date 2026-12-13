@@ -135,15 +135,15 @@ export default function VehicleScreen() {
 
         <div className="section-head">
           <span className="section-title">تذكيرات الصيانة</span>
-          <span className="tiny muted">{reminders.filter((r) => r.active).length} شغال</span>
+          <span className="tiny muted">{reminders.filter((r) => r.active).length === 1 ? '١ شغال' : `${reminders.filter((r) => r.active).length} شغالين`}</span>
         </div>
 
         {reminders.length === 0 ? (
           <EmptyState
             icon="wrench"
             title="مفيش تذكيرات"
-            text="زوّد تذكير لتغيير الزيت أو الكاوتش بالكيلومتر أو بالتاريخ، والتطبيق يفكّرك قبل ما تنسى."
-            action={<button className="btn btn-secondary btn-sm" onClick={() => setAddOpen(true)}>زوّد تذكير</button>}
+            text="ضيف تذكير لتغيير الزيت أو الكاوتش بالكيلومتر أو بالتاريخ، والتطبيق يفكّرك قبل ما تنسى."
+            action={<button className="btn btn-secondary btn-sm" onClick={() => setAddOpen(true)}>ضيف تذكير</button>}
           />
         ) : (
           <div className="list">

@@ -160,7 +160,8 @@ export default function OnboardingScreen() {
                       boxShadow: vehicle === item.kind ? '0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent)' : undefined,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 12,
+                      justifyContent: 'center',
+                      gap: 10,
                     }}
                     onClick={() => setVehicle(item.kind)}
                   >

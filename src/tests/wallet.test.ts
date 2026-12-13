@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debtStatus, ledgerTotals, summarizeDay } from '../core/aggregations';
+import { debtStatus, hisMoney, ledgerTotals, summarizeDay } from '../core/aggregations';
 import { txnMath } from '../core/income';
 import { cashModelForPlatform, PLATFORM_FACTS, platformFacts, PRESETS } from '../core/presets';
 import type { Settlement } from '../core/types';
@@ -100,5 +100,50 @@ describe('الحوافز والبونص دخل زيادة مش عمولة أقل
     const totals = ledgerTotals({ txns: [], expenses: [], settlements: [s({ id: 'b1', kind: 'rebate', amount: 1500 })] });
     expect(totals.receivablePending).toBe(1500);
     expect(totals.cashOnHand).toBe(0);
+  });
+});
+
+describe('تعريف فلوسه في كل الشاشات', () => {
+  it('كاش + محفظة + مستحقات − كاش الشركة − ديون المنصات', () => {
+    const totals = ledgerTotals({
+      txns: [
+        txn({ id: 'c1', profileId: 'p1', gross: 10000, payment: 'cash', rule: rule({ model: 'company_cash', fixedFee: 2000 }) }),
+        txn({ id: 'u1', profileId: 'p2', gross: 10000, payment: 'cash', rule: rule({ model: 'commission', cashModel: 'debt', mode: 'percent', rateBp: 2500, fixedFee: 0 }) }),
+        txn({ id: 'u2', profileId: 'p2', gross: 10000, payment: 'card', rule: rule({ model: 'commission', cashModel: 'debt', mode: 'percent', rateBp: 2500, fixedFee: 0 }) }),
+        txn({ id: 'w1', profileId: 'p3', gross: 20000, payment: 'cash', rule: rule({ model: 'commission', cashModel: 'wallet', mode: 'percent', rateBp: 1000, fixedFee: 0 }) }),
+      ],
+      expenses: [],
+      settlements: [s({ profileId: 'p3', amount: 15000 })],
+    });
+    expect(totals.cashOnHand).toBe(10000 + 10000 + 20000 - 15000);
+    expect(totals.walletBalance).toBe(15000 - 2000);
+    expect(totals.companyOwed).toBe(8000);
+    expect(totals.debtOwed).toBe(2500);
+    expect(totals.receivablePending).toBe(7500);
+    expect(hisMoney(totals)).toBe(
+      totals.cashOnHand + totals.walletBalance + totals.receivablePending - totals.companyOwed - totals.debtOwed,
+    );
+    expect(hisMoney(totals)).toBe(25000 + 13000 + 7500 - 8000 - 2500);
+  });
+
+  it('مثال الشاشة: 300 كاش في إن درايف + شحن 200 = كاش 100 ورصيد 170 وفلوسه 270', () => {
+    const totals = ledgerTotals({
+      txns: [txn({ profileId: 'p3', gross: 30000, payment: 'cash', rule: rule({ model: 'commission', cashModel: 'wallet', mode: 'percent', rateBp: 1000, fixedFee: 0 }) })],
+      expenses: [],
+      settlements: [s({ profileId: 'p3', amount: 20000 })],
+    });
+    expect(totals.cashOnHand).toBe(10000);
+    expect(totals.walletBalance).toBe(17000);
+    expect(hisMoney(totals)).toBe(27000);
+  });
+
+  it('الرسم ورد الرسم والشحن مش دخل', () => {
+    const trips = [txn({ gross: 20000, payment: 'cash', rule: walletRule })];
+    const day = summarizeDay('2026-12-13', {
+      txns: trips, expenses: [], deductions: [], recurring: [],
+      settlements: [s({ id: 't', kind: 'wallet_topup', amount: 10000 }), s({ id: 'r', kind: 'fee_refund', amount: 2000 })],
+    });
+    // الدخل = الأجرة ناقص الرسم بس، من غير الشحن ولا رد الرسم
+    expect(day.income).toBe(18000);
   });
 });

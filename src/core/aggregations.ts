@@ -158,6 +158,14 @@ export function ledgerTotals(input: {
   };
 }
 
+/**
+ * فلوسه هو، بتعريف واحد في كل الشاشات:
+ * الكاش اللي في إيده + رصيد المحفظة + اللي لسه عندهم − كاش الشركة اللي معاه − اللي عليه للمنصات.
+ */
+export function hisMoney(totals: LedgerTotals): Piasters {
+  return totals.cashOnHand + totals.walletBalance + totals.receivablePending - totals.companyOwed - totals.debtOwed;
+}
+
 export interface DebtStatus {
   /** اللي عليّ للمنصة دلوقتي. */
   owed: Piasters;

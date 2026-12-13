@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { debtStatus, ledgerTotals, summarizeDay } from '../core/aggregations';
+import { debtStatus, hisMoney, ledgerTotals, summarizeDay } from '../core/aggregations';
 import { formatDayFull, formatDayShort, formatTime, friendlyDay, todayKey } from '../core/dates';
 import { formatMoney, formatMoneyLabel } from '../core/money';
 import { expenseLabel } from '../core/presets';
@@ -63,8 +63,8 @@ export default function HomeScreen() {
     const settlements = state.settlements.filter((s) => !s.deletedAt && debtProfiles.includes(s.profileId));
     return debtStatus({ txns: rows, settlements, limit: 0, today }).owed;
   }, [profile, profiles, state.txns, state.settlements, today]);
-  // فلوسه هو: الكاش اللي في إيده + رصيد المحفظة − كاش الشركة − اللي عليه للمنصات.
-  const myCashShown = totals.myCash + totals.walletBalance - allDebt - (isDebt ? debt.owed : 0);
+  // فلوسه هو، بتعريف واحد: كاش + محفظة + مستحقات − كاش الشركة − ديون المنصات.
+  const myCashShown = hisMoney(totals);
   // نموذج المحفظة: الرسم اتخصم النهاردة كام من الرصيد
   const walletSpentToday = useMemo(
     () => scoped.txns.reduce((sum, t) => (t.deletedAt || t.day !== today ? sum : sum + txnMath(t).walletDelta), 0),

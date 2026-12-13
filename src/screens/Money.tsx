@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { debtStatus, ledgerTotals } from '../core/aggregations';
+import { txnMath } from '../core/income';
+import type { Piasters } from '../core/types';
 import { platformFacts } from '../core/presets';
 import { formatDayShort, monthLabel, todayKey } from '../core/dates';
 import { formatMoney, formatMoneyLabel } from '../core/money';
@@ -50,13 +52,33 @@ export default function MoneyScreen() {
     () => ledgerTotals({ txns: scoped.txns, expenses: scoped.expenses, settlements: scoped.settlements }),
     [scoped],
   );
-  const walletMoves = useMemo(
-    () => scoped.settlements
-      .filter((s) => !s.deletedAt && (s.kind === 'wallet_topup' || s.kind === 'fee_refund'))
-      .sort((a, b) => b.ts - a.ts)
-      .slice(0, 10),
-    [scoped.settlements],
-  );
+  // دفتر المحفظة: الإشارة على حسب تأثيرها على الرصيد نفسه
+  // (شحن +، رد رسم +، رسم رحلة −)، مش على حسب اللي خرج من جيبه.
+  const walletMoves = useMemo(() => {
+    const rows: {
+      id: string; ts: number; day: string; amount: Piasters; sign: 1 | -1;
+      label: string; deletable: boolean;
+    }[] = [];
+    for (const s of scoped.settlements) {
+      if (s.deletedAt) continue;
+      if (s.kind !== 'wallet_topup' && s.kind !== 'fee_refund') continue;
+      rows.push({
+        id: s.id, ts: s.ts, day: s.day, amount: s.amount, sign: 1,
+        label: s.kind === 'fee_refund' ? 'رد رسم' : `شحن${s.method ? ` · ${s.method}` : ''}`,
+        deletable: true,
+      });
+    }
+    for (const t of scoped.txns) {
+      if (t.deletedAt) continue;
+      const delta = txnMath(t).walletDelta;
+      if (delta === 0) continue;
+      rows.push({
+        id: t.id, ts: t.ts, day: t.day, amount: Math.abs(delta), sign: -1,
+        label: 'رسم رحلة اتخصم من الرصيد', deletable: false,
+      });
+    }
+    return rows.sort((a, b) => b.ts - a.ts).slice(0, 12);
+  }, [scoped]);
   const rebates = useMemo(
     () => scoped.settlements.filter((s) => !s.deletedAt && s.kind === 'rebate').sort((a, b) => b.ts - a.ts).slice(0, 8),
     [scoped.settlements],
@@ -149,20 +171,22 @@ export default function MoneyScreen() {
               <div className="list">
                 {walletMoves.map((move) => (
                   <div key={move.id} className="list-row">
-                    <span className={`list-icon ${move.kind === 'fee_refund' ? 'tone-mine' : 'tone-company'}`}>
-                      <Icon name={move.kind === 'fee_refund' ? 'plus' : 'wallet'} size={18} />
+                    <span className={`list-icon ${move.sign > 0 ? 'tone-mine' : 'tone-company'}`}>
+                      <Icon name={move.sign > 0 ? 'plus' : 'minus'} size={18} />
                     </span>
                     <span className="list-row-main">
-                      <span className="list-row-title num">
-                        {move.kind === 'fee_refund' ? '+' : '−'}{formatMoney(move.amount, numerals)} جنيه
+                      <span className={`list-row-title num ${move.sign < 0 ? 'tone-company' : 'tone-mine'}`}>
+                        {move.sign > 0 ? '+' : '−'}{formatMoney(move.amount, numerals)} جنيه
                       </span>
                       <span className="list-row-sub">
-                        {move.kind === 'fee_refund' ? 'رد رسم' : `شحن${move.method ? ` · ${move.method}` : ''}`} · {formatDayShort(move.day, numerals)}
+                        {move.label} · {formatDayShort(move.day, numerals)}
                       </span>
                     </span>
-                    <button className="icon-btn" aria-label="حذف الحركة" onClick={() => setDeleteTarget({ id: move.id, kind: 'settlement' })}>
-                      <Icon name="trash" size={18} />
-                    </button>
+                    {move.deletable ? (
+                      <button className="icon-btn" aria-label="حذف الحركة" onClick={() => setDeleteTarget({ id: move.id, kind: 'settlement' })}>
+                        <Icon name="trash" size={18} />
+                      </button>
+                    ) : null}
                   </div>
                 ))}
               </div>

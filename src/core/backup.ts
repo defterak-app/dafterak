@@ -1,3 +1,4 @@
+import { convertV1Backup, isV1Backup, type V1Report } from './importV1';
 import type {
   Deduction, Expense, Maintenance, Profile, RecurringExpense, Settings, Settlement, Shift, Txn, Vehicle,
 } from './types';
@@ -45,6 +46,8 @@ export interface ParseResult {
   error?: string;
   backup?: BackupFile;
   counts?: Record<string, number>;
+  /** لو الملف كان نسخة النسخة القديمة (v1) واتحوّل. */
+  v1Report?: V1Report;
 }
 
 /** تحقق من ملف نسخة احتياطية قبل ما نلمس أي بيانات. */
@@ -60,6 +63,22 @@ export function parseBackup(text: string): ParseResult {
   }
   const candidate = parsed as Partial<BackupFile>;
   if (candidate.app !== BACKUP_APP) {
+    // يمكن يكون ملف النسخة القديمة (benzinek.pages.dev) — بنحوّله بدل ما نرميه
+    if (isV1Backup(parsed)) {
+      const { data, report } = convertV1Backup(parsed);
+      return {
+        ok: true,
+        backup: buildBackup(data),
+        counts: {
+          profiles: data.profiles.length,
+          txns: data.txns.length,
+          expenses: data.expenses.length,
+          deductions: data.deductions.length,
+          settlements: data.settlements.length,
+        },
+        v1Report: report,
+      };
+    }
     return { ok: false, error: 'الملف ده مش نسخة من دفترك.' };
   }
   if (!candidate.data || typeof candidate.data !== 'object') {

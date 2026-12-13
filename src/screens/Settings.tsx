@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { backupFileName, buildBackup, expensesToCsv, parseBackup, txnsToCsv } from '../core/backup';
+import type { V1Report } from '../core/importV1';
 import { db } from '../core/db';
 import { hashPin, randomSalt, verifyPin } from '../core/pin';
 import { expenseLabel } from '../core/presets';
@@ -21,6 +22,20 @@ function downloadFile(content: string, fileName: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+function importSummary(preview: { counts: Record<string, number>; v1?: V1Report }): string {
+  const { counts, v1 } = preview;
+  if (!v1) {
+    return `النسخة فيها ${counts.profiles ?? 0} ملف شغل و${counts.txns ?? 0} أوردر و${counts.expenses ?? 0} مصروف. البيانات الحالية هتتبدل.`;
+  }
+  const parts = [
+    `${counts.txns ?? 0} أوردر`,
+    `${counts.expenses ?? 0} مصروف`,
+    `${counts.deductions ?? 0} خصم`,
+    `${counts.settlements ?? 0} تسليم`,
+  ];
+  return `دي نسخة من النسخة القديمة، هتتحوّل لـ ${parts.join(' و')}. الكاش اللي في إيدك زي ما هو، وكاش الشركة هيقل بمقدار نصيبك لأنه بيظهر في «اللي بتاعي». البيانات الحالية هتتبدل.`;
+}
+
 export default function SettingsScreen() {
   const state = useApp();
   const nav = useNav();
@@ -32,7 +47,7 @@ export default function SettingsScreen() {
   const [pinError, setPinError] = useState('');
   const [wipeOpen, setWipeOpen] = useState(false);
   const [wipeConfirm, setWipeConfirm] = useState(false);
-  const [importPreview, setImportPreview] = useState<{ counts: Record<string, number>; raw: string } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ counts: Record<string, number>; raw: string; v1?: V1Report } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const activeProfiles = state.profiles.filter((p) => p.active);
@@ -324,7 +339,7 @@ export default function SettingsScreen() {
             if (!parsed.ok) {
               showToast(parsed.error ?? 'الملف مش صالح');
             } else {
-              setImportPreview({ counts: parsed.counts ?? {}, raw: text });
+              setImportPreview({ counts: parsed.counts ?? {}, raw: text, v1: parsed.v1Report });
             }
             event.target.value = '';
           }}
@@ -413,7 +428,7 @@ export default function SettingsScreen() {
       <Confirm
         open={Boolean(importPreview)}
         title="ترجع النسخة دي؟"
-        text={importPreview ? `النسخة فيها ${importPreview.counts.profiles ?? 0} ملف شغل و${importPreview.counts.txns ?? 0} أوردر و${importPreview.counts.expenses ?? 0} مصروف. البيانات الحالية هتتبدل.` : ''}
+        text={importPreview ? importSummary(importPreview) : ''}
         confirmLabel="ارجع النسخة"
         tone="brand"
         onCancel={() => setImportPreview(null)}

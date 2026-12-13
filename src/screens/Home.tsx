@@ -62,7 +62,7 @@ export default function HomeScreen() {
     return debtStatus({ txns: rows, settlements, limit: 0, today }).owed;
   }, [profile, profiles, state.txns, state.settlements, today]);
   // في نموذج الدين فلوسه اللي في إيده ناقص اللي عليه للمنصة.
-  const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash;
+  const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash - allDebt;
   const ceilingRatio = ceiling > 0 ? (isDebt ? debt.owed / ceiling : totals.companyOwed / ceiling) : 0;
   const goalRatio = goal > 0 ? day.income / goal : 0;
   const closed = state.settings.closedDays.includes(today);

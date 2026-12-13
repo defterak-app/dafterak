@@ -254,7 +254,8 @@ export function platformFacts(platform: string): PlatformFacts | null {
 /** الاختيار اللي المستخدم بيفهمه من غير شرح: الكاش بتاع مين. */
 export const CASH_MODELS: { value: CashModel; label: string }[] = [
   { value: 'custody', label: 'كاش الشركة معايا وأسلّمه' },
-  { value: 'debt', label: 'فلوسي وأنا اللي بدفع للمنصة' },
+  { value: 'debt', label: 'فلوسي وأنا اللي عليّ للمنصة' },
+  { value: 'wallet', label: 'بدفع من رصيد مقدّم' },
 ];
 
 /**
@@ -262,12 +263,14 @@ export const CASH_MODELS: { value: CashModel; label: string }[] = [
  * أوبر بتحدد المبلغ والميعاد في الإشعار اللي بتبعته، والشركات بتحدد سقفها بنفسها.
  */
 export function ceilingLabel(cashModel: CashModel): string {
+  if (cashModel === 'wallet') return '';
   return cashModel === 'debt' ? 'خط تحذيري أنا اللي محدده' : 'سقف الكاش اللي أنا محدده';
 }
 
 export function ceilingHint(cashModel: CashModel): string {
+  if (cashModel === 'wallet') return 'الرسم بيتخصم من رصيد مقدّم، فمفيش سقف كاش ولا دين.';
   return cashModel === 'debt'
-    ? 'ده رقمك انت، مش رقم أوبر. أوبر هي اللي بتبعتلك إشعار بالمبلغ اللي عليك وميعاد السداد.'
+    ? 'ده رقمك انت، مش رقم المنصة. المنصة هي اللي بتبعتلك إشعار بالمبلغ اللي عليك وميعاد السداد.'
     : 'ده رقمك انت اللي بتحب تسلّم عنده، مش قاعدة من الشركة.';
 }
 

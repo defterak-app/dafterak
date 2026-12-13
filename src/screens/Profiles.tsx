@@ -281,9 +281,11 @@ function ProfileSheet({ open, profile, onClose }: { open: boolean; profile: Prof
       </div>
 
       <div className="stat-grid">
-        <Field label={ceilingLabel(cashModel)}>
-          <input className="input num" inputMode="decimal" value={ceiling} onChange={(e) => setCeiling(e.target.value)} placeholder="اختياري" />
-        </Field>
+        {cashModel !== 'wallet' ? (
+          <Field label={ceilingLabel(cashModel)}>
+            <input className="input num" inputMode="decimal" value={ceiling} onChange={(e) => setCeiling(e.target.value)} placeholder="اختياري" />
+          </Field>
+        ) : null}
         <Field label="هدف اليوم">
           <input className="input num" inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="اختياري" />
         </Field>

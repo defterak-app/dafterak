@@ -107,10 +107,11 @@ export function txnMath(txn: Pick<Txn,
 
 export function snapshotRule(profile: {
   model: TxnRuleSnapshot['model'];
-  rules: { mode: TxnRuleSnapshot['mode']; fixedFee: Piasters; rateBp: number };
+  rules: { mode: TxnRuleSnapshot['mode']; fixedFee: Piasters; rateBp: number; cashModel?: TxnRuleSnapshot['cashModel'] };
 }): TxnRuleSnapshot {
   return {
     model: profile.model,
+    cashModel: profile.rules.cashModel,
     mode: profile.rules.mode,
     fixedFee: profile.rules.fixedFee,
     rateBp: profile.rules.rateBp,

@@ -46,7 +46,9 @@ export default function HomeScreen() {
   const ceiling = profile?.rules.cashCeiling ?? 0;
   const goal = profile?.rules.dailyGoal ?? 0;
   // أوبر وأمثالها: الكاش فلوسه وهو اللي عليه للمنصة، فالمهم اللي عليه مش كاش الشركة.
-  const isDebt = (profile?.rules.cashModel ?? 'custody') === 'debt';
+  const cashModel = profile?.rules.cashModel ?? 'custody';
+  const isDebt = cashModel === 'debt';
+  const isWallet = cashModel === 'wallet';
   const debt = useMemo(
     () => debtStatus({ txns: scoped.txns, settlements: scoped.settlements, limit: ceiling, today }),
     [scoped, ceiling, today],
@@ -63,6 +65,11 @@ export default function HomeScreen() {
   }, [profile, profiles, state.txns, state.settlements, today]);
   // في نموذج الدين فلوسه اللي في إيده ناقص اللي عليه للمنصة.
   const myCashShown = isDebt ? totals.cashOnHand - debt.owed : totals.myCash - allDebt;
+  // نموذج المحفظة: الرسم اتخصم النهاردة كام من الرصيد
+  const walletSpentToday = useMemo(
+    () => scoped.txns.reduce((sum, t) => (t.deletedAt || t.day !== today ? sum : sum + txnMath(t).walletDelta), 0),
+    [scoped.txns, today],
+  );
   const ceilingRatio = ceiling > 0 ? (isDebt ? debt.owed / ceiling : totals.companyOwed / ceiling) : 0;
   const goalRatio = goal > 0 ? day.income / goal : 0;
   const closed = state.settings.closedDays.includes(today);
@@ -71,6 +78,7 @@ export default function HomeScreen() {
   const [deductionOpen, setDeductionOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [topUpOpen, setTopUpOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteKind, setDeleteKind] = useState<'txn' | 'expense'>('txn');
@@ -148,15 +156,24 @@ export default function HomeScreen() {
 
         <section className="card-hero">
           <div className="hero-label">
-            <Icon name={isDebt ? 'card' : 'cash'} size={16} />
-            {isDebt ? `حسابي مع ${profile?.platform || 'المنصة'}` : 'كاش الشركة اللي معايا'}
+            <Icon name={isDebt ? 'card' : isWallet ? 'wallet' : 'cash'} size={16} />
+            {isDebt
+              ? `حسابي مع ${profile?.platform || 'المنصة'}`
+              : isWallet ? `رصيد المحفظة · ${profile?.platform || 'المنصة'}` : 'كاش الشركة اللي معايا'}
           </div>
-          <div className={`hero-value ${heroValue === 0 ? 'is-zero' : ''} ${isDebt && heroValue > 0 ? 'tone-danger' : ''}`}>
-            {formatMoney(heroValue, numerals)}
+          <div className={`hero-value ${(isWallet ? totals.walletBalance : heroValue) === 0 ? 'is-zero' : ''} ${isDebt && heroValue > 0 ? 'tone-danger' : ''} ${isWallet && totals.walletBalance < 0 ? 'tone-danger' : ''}`}>
+            {formatMoney(isWallet ? totals.walletBalance : heroValue, numerals)}
             <span className="hero-unit">جنيه</span>
           </div>
           <div className="hero-note">
-            {isDebt ? (
+            {isWallet ? (
+              <>
+                اتخصم من الرصيد النهاردة{' '}
+                <span className="num strong tone-company">{formatMoneyLabel(Math.abs(walletSpentToday), numerals)}</span>
+                {' '}· الكاش اللي في إيدك{' '}
+                <span className="num strong tone-mine">{formatMoneyLabel(totals.cashOnHand, numerals)}</span>
+              </>
+            ) : isDebt ? (
               <>
                 كارت لسه عندهم <span className="num strong">{formatMoneyLabel(totals.receivablePending, numerals)}</span>
                 {debt.owed > 0 ? (
@@ -190,10 +207,16 @@ export default function HomeScreen() {
             </div>
           ) : null}
 
-          {isDebt && debt.crossedDay ? (
+          {isDebt && debt.dueDay && debt.daysLeft != null ? (
+            <div className={`tiny ${debt.daysLeft <= 1 ? 'tone-danger strong' : 'tone-company'}`} style={{ marginTop: 10 }}>
+              {debt.daysLeft >= 0
+                ? `من إشعارك اللي سجلته: معاك ${debt.daysLeft} ${debt.daysLeft === 1 ? 'يوم' : 'أيام'} (آخر ميعاد ${formatDayShort(debt.dueDay, numerals)}).`
+                : `آخر ميعاد في إشعارك كان ${formatDayShort(debt.dueDay, numerals)}.`}
+            </div>
+          ) : isDebt && debt.crossedDay ? (
             <div className="tiny tone-company" style={{ marginTop: 10 }}>
               خط التحذير اللي انت محدده اتعدّى يوم {formatDayShort(debt.crossedDay, numerals)}.
-              الميعاد الرسمي هو اللي في إشعار أوبر.
+              الميعاد الرسمي بيبدأ من الإشعار: سجّله من «الخصومات والمستحقات».
             </div>
           ) : null}
         </section>
@@ -318,7 +341,9 @@ export default function HomeScreen() {
             { label: 'خصم', icon: 'minus', onClick: () => setDeductionOpen(true) },
             isDebt
               ? { label: 'دفعت للمنصة', icon: 'handover', onClick: () => setPaymentOpen(true) }
-              : { label: 'تسليم كاش', icon: 'handover', onClick: () => setHandoverOpen(true) },
+              : isWallet
+                ? { label: 'شحن الرصيد', icon: 'wallet', onClick: () => setTopUpOpen(true) }
+                : { label: 'تسليم كاش', icon: 'handover', onClick: () => setHandoverOpen(true) },
             { label: 'وردية', icon: 'shift', onClick: () => nav.go('shifts') },
           ].map((action) => (
             <button
@@ -454,6 +479,7 @@ export default function HomeScreen() {
       <DeductionSheet open={deductionOpen} onClose={() => setDeductionOpen(false)} />
       <SettlementSheet open={handoverOpen} kind="handover" onClose={() => setHandoverOpen(false)} />
       <SettlementSheet open={paymentOpen} kind="platform_payment" onClose={() => setPaymentOpen(false)} />
+      <SettlementSheet open={topUpOpen} kind="wallet_topup" onClose={() => setTopUpOpen(false)} />
 
       <Sheet
         open={closeOpen}

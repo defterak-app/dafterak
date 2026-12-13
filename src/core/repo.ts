@@ -261,6 +261,8 @@ export async function addSettlement(input: {
   expectedDay?: string | null;
   note?: string;
   ts?: number;
+  method?: string;
+  minimum?: Piasters;
 }): Promise<Settlement> {
   const ts = input.ts ?? now();
   const settlement: Settlement = {
@@ -271,7 +273,10 @@ export async function addSettlement(input: {
     day: dayKeyOf(ts),
     ts,
     expectedDay: input.expectedDay ?? null,
-    receivedAt: input.kind === 'handover' ? ts : null,
+    // التسليم والحافز والشحن بيسجلوا إنهم حصلوا فعلًا؛ المستحقات لأ.
+    receivedAt: input.kind === 'handover' || input.kind === 'rebate' || input.kind === 'wallet_topup' ? ts : null,
+    method: input.method,
+    minimum: input.minimum,
     note: (input.note ?? '').slice(0, 200),
     createdAt: ts,
     updatedAt: ts,

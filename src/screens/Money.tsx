@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { debtStatus, ledgerTotals } from '../core/aggregations';
+import { platformFacts } from '../core/presets';
 import { formatDayShort, monthLabel, todayKey } from '../core/dates';
 import { formatMoney, formatMoneyLabel } from '../core/money';
 import {
@@ -22,6 +23,10 @@ export default function MoneyScreen() {
   const [receivableOpen, setReceivableOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [rebateOpen, setRebateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; kind: 'deduction' | 'settlement' } | null>(null);
 
   const pending = useMemo(
@@ -33,7 +38,10 @@ export default function MoneyScreen() {
   const pendingTotal = pending.reduce((sum, s) => sum + s.amount, 0);
 
   const profile = state.profiles.find((p) => p.id === state.settings.activeProfileId) ?? state.profiles[0];
-  const isDebt = (profile?.rules.cashModel ?? 'custody') === 'debt';
+  const cashModel = profile?.rules.cashModel ?? 'custody';
+  const isDebt = cashModel === 'debt';
+  const isWallet = cashModel === 'wallet';
+  const facts = platformFacts(profile?.platform ?? '');
   const debt = useMemo(
     () => debtStatus({ txns: scoped.txns, settlements: scoped.settlements, limit: profile?.rules.cashCeiling ?? 0, today }),
     [scoped, profile, today],
@@ -41,6 +49,21 @@ export default function MoneyScreen() {
   const totals = useMemo(
     () => ledgerTotals({ txns: scoped.txns, expenses: scoped.expenses, settlements: scoped.settlements }),
     [scoped],
+  );
+  const walletMoves = useMemo(
+    () => scoped.settlements
+      .filter((s) => !s.deletedAt && (s.kind === 'wallet_topup' || s.kind === 'fee_refund'))
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 10),
+    [scoped.settlements],
+  );
+  const rebates = useMemo(
+    () => scoped.settlements.filter((s) => !s.deletedAt && s.kind === 'rebate').sort((a, b) => b.ts - a.ts).slice(0, 8),
+    [scoped.settlements],
+  );
+  const notices = useMemo(
+    () => scoped.settlements.filter((s) => !s.deletedAt && s.kind === 'debt_notice').sort((a, b) => b.ts - a.ts).slice(0, 4),
+    [scoped.settlements],
   );
   const payments = useMemo(
     () => scoped.settlements
@@ -90,6 +113,65 @@ export default function MoneyScreen() {
     <>
       <ScreenHead title="الخصومات والمستحقات" sub="فلوس المنصة اللي لسه عندهم، والخصومات اللي عليك" onBack={() => nav.go('settings')} />
       <div className="screen">
+        {isWallet ? (
+          <>
+            <div className="card">
+              <div className="row-between">
+                <span className="col">
+                  <span className="label">رصيد المحفظة</span>
+                  <span className={`num ${totals.walletBalance < 0 ? 'tone-danger' : ''}`} style={{ fontSize: 30, fontWeight: 700 }}>
+                    {formatMoney(totals.walletBalance, numerals)}
+                  </span>
+                </span>
+                <span className="badge badge-company">{profile?.platform || 'محفظة'}</span>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 8 }}>
+                الرسم بيتخصم من الرصيد ده أول ما توصل للعميل، والكاش اللي بتقبضه بيفضل معاك.
+                {facts?.minTopUp ? ` أقل شحن ${formatMoney(facts.minTopUp, numerals)} جنيه.` : ''}
+              </p>
+              {facts?.source ? (
+                <p className="tiny muted" style={{ marginTop: 4 }}>
+                  من {facts.source} · اتأكدت {facts.checkedAt}
+                </p>
+              ) : null}
+              <div className="row" style={{ gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary btn-sm grow" onClick={() => setTopUpOpen(true)}>
+                  <Icon name="plus" size={16} />
+                  شحن الرصيد
+                </button>
+                <button className="btn btn-secondary btn-sm grow" onClick={() => setRefundOpen(true)}>
+                  رد رسم
+                </button>
+              </div>
+            </div>
+
+            {walletMoves.length > 0 ? (
+              <div className="list">
+                {walletMoves.map((move) => (
+                  <div key={move.id} className="list-row">
+                    <span className={`list-icon ${move.kind === 'fee_refund' ? 'tone-mine' : 'tone-company'}`}>
+                      <Icon name={move.kind === 'fee_refund' ? 'plus' : 'wallet'} size={18} />
+                    </span>
+                    <span className="list-row-main">
+                      <span className="list-row-title num">
+                        {move.kind === 'fee_refund' ? '+' : '−'}{formatMoney(move.amount, numerals)} جنيه
+                      </span>
+                      <span className="list-row-sub">
+                        {move.kind === 'fee_refund' ? 'رد رسم' : `شحن${move.method ? ` · ${move.method}` : ''}`} · {formatDayShort(move.day, numerals)}
+                      </span>
+                    </span>
+                    <button className="icon-btn" aria-label="حذف الحركة" onClick={() => setDeleteTarget({ id: move.id, kind: 'settlement' })}>
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tiny muted">لسه مسجلتش شحن ولا رد رسم.</p>
+            )}
+          </>
+        ) : null}
+
         {isDebt ? (
           <>
             <div className="card">
@@ -106,8 +188,13 @@ export default function MoneyScreen() {
               </div>
               <p className="tiny muted" style={{ marginTop: 8 }}>
                 كارت لسه عندهم {formatMoneyLabel(totals.receivablePending, numerals)} جنيه، وبيتخصم من حق المنصة أوتوماتيك.
-                اللي فاضل بعد كده هو اللي بتسدده من فوري (كود ٧٨٨) أو ميزة أو ڤودافون كاش.
+                {facts?.payMethods.length ? ` اللي فاضل بتسدده من ${facts.payMethods.join(' أو ')}.` : ''}
               </p>
+              {facts?.payMethods.length && facts.source ? (
+                <p className="tiny muted" style={{ marginTop: 4 }}>
+                  طرق السداد من {facts.source} · اتأكدت {facts.checkedAt}
+                </p>
+              ) : null}
               <p className="tiny muted" style={{ marginTop: 6 }}>
                 المبلغ اللي عليك وميعاد السداد بيجوا في إشعار من المنصة نفسها. الرقم اللي فوق ده تقدير من اللي انت سجلته.
               </p>
@@ -116,10 +203,26 @@ export default function MoneyScreen() {
                   خط التحذير اللي انت محدده اتعدّى يوم {formatDayShort(debt.crossedDay, numerals)}.
                 </p>
               ) : null}
-              <button className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setPaymentOpen(true)}>
+              {facts?.sendsNotice ? (
+                <button className="btn btn-primary btn-sm btn-block" style={{ marginTop: 12 }} onClick={() => setNoticeOpen(true)}>
+                  <Icon name="alert" size={16} />
+                  وصلني إشعار من {profile?.platform || 'المنصة'}
+                </button>
+              ) : null}
+              <button className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 8 }} onClick={() => setPaymentOpen(true)}>
                 <Icon name="plus" size={16} />
                 سجّل دفعة للمنصة
               </button>
+              {notices.length > 0 ? (
+                <p className="tiny muted" style={{ marginTop: 8 }}>
+                  آخر إشعار سجلته: {formatDayShort(notices[0].day, numerals)}
+                  {notices[0].minimum ? ` · الحد الأدنى ${formatMoney(notices[0].minimum, numerals)} جنيه` : ''}
+                </p>
+              ) : (
+                <p className="tiny muted" style={{ marginTop: 8 }}>
+                  الميعاد الرسمي بيبدأ من الإشعار اللي المنصة بتبعته. سجّله هنا لما يوصلك.
+                </p>
+              )}
             </div>
 
             {payments.length > 0 ? (
@@ -203,7 +306,7 @@ export default function MoneyScreen() {
           />
         )}
 
-        {!isDebt ? (
+        {!isDebt && !isWallet ? (
           <>
         <div className="section-head">
           <span className="section-title">تسليم كاش للشركة</span>
@@ -236,6 +339,29 @@ export default function MoneyScreen() {
 
           </>
         ) : null}
+
+        <div className="section-head">
+          <span className="section-title">الحوافز والبونص</span>
+          <button className="section-action" onClick={() => setRebateOpen(true)}>سجّل حافز</button>
+        </div>
+        {rebates.length === 0 ? (
+          <p className="tiny muted">حافز أو بونص نزل لك؟ سجّله هنا — بيتحسب دخل زيادة، مش عمولة أقل.</p>
+        ) : (
+          <div className="list">
+            {rebates.map((item) => (
+              <div key={item.id} className="list-row">
+                <span className="list-icon tone-mine"><Icon name="plus" size={18} /></span>
+                <span className="list-row-main">
+                  <span className="list-row-title num">{formatMoney(item.amount, numerals)} جنيه</span>
+                  <span className="list-row-sub">{formatDayShort(item.day, numerals)}{item.note ? ` · ${item.note}` : ''}</span>
+                </span>
+                <button className="icon-btn" aria-label="حذف الحافز" onClick={() => setDeleteTarget({ id: item.id, kind: 'settlement' })}>
+                  <Icon name="trash" size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="section-head">
           <span className="section-title">الخصومات</span>
@@ -311,6 +437,10 @@ export default function MoneyScreen() {
       <SettlementSheet open={receivableOpen} kind="receivable" onClose={() => setReceivableOpen(false)} />
       <SettlementSheet open={handoverOpen} kind="handover" onClose={() => setHandoverOpen(false)} />
       <SettlementSheet open={paymentOpen} kind="platform_payment" onClose={() => setPaymentOpen(false)} />
+      <SettlementSheet open={topUpOpen} kind="wallet_topup" onClose={() => setTopUpOpen(false)} />
+      <SettlementSheet open={refundOpen} kind="fee_refund" onClose={() => setRefundOpen(false)} />
+      <SettlementSheet open={noticeOpen} kind="debt_notice" onClose={() => setNoticeOpen(false)} />
+      <SettlementSheet open={rebateOpen} kind="rebate" onClose={() => setRebateOpen(false)} />
 
       <Confirm
         open={Boolean(deleteTarget)}

@@ -275,16 +275,18 @@ export default function OnboardingScreen() {
                     <span className="field-hint">{ceilingHint(cashModel)}</span>
                   </div>
                 ) : null}
-                <div className="field">
-                  <span className="field-label">{ceilingLabel(cashModel)}</span>
-                  <input
-                    className="input num"
-                    inputMode="decimal"
-                    placeholder="اختياري"
-                    value={ceilingText}
-                    onChange={(e) => setCeilingText(e.target.value)}
-                  />
-                </div>
+                {cashModel !== 'wallet' ? (
+                  <div className="field">
+                    <span className="field-label">{ceilingLabel(cashModel)}</span>
+                    <input
+                      className="input num"
+                      inputMode="decimal"
+                      placeholder="اختياري"
+                      value={ceilingText}
+                      onChange={(e) => setCeilingText(e.target.value)}
+                    />
+                  </div>
+                ) : null}
                 <div className="field">
                   <span className="field-label">هدف اليوم</span>
                   <input

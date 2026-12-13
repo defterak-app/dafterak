@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { expenseTypesFor, expenseLabel } from '../core/presets';
+import { expenseTypesFor, expenseLabel, platformFacts } from '../core/presets';
 import { formatMoney, parsePoundsToPiasters } from '../core/money';
 import { todayKey } from '../core/dates';
 import type { ExpenseType, Piasters } from '../core/types';
@@ -290,7 +290,7 @@ export function SettlementSheet({
   onClose,
 }: {
   open: boolean;
-  kind: 'handover' | 'receivable' | 'platform_payment';
+  kind: 'handover' | 'receivable' | 'platform_payment' | 'wallet_topup' | 'fee_refund' | 'debt_notice' | 'rebate';
   onClose: () => void;
 }) {
   const state = useApp();
@@ -300,9 +300,12 @@ export function SettlementSheet({
     return ledgerTotals({ txns: scoped.txns, expenses: scoped.expenses, settlements: scoped.settlements }).cashOnHand;
   }, [state, profile]);
   const [amount, setAmount] = useState('');
+  const [minimum, setMinimum] = useState('');
+  const [method, setMethod] = useState('كاش أو فوري');
   const [expected, setExpected] = useState(todayKey());
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const facts = platformFacts(profile?.platform ?? '');
 
   useEffect(() => {
     if (open) {
@@ -329,6 +332,8 @@ export function SettlementSheet({
       amount: piasters,
       expectedDay: kind === 'receivable' ? expected : null,
       note,
+      method: kind === 'wallet_topup' ? method : undefined,
+      minimum: kind === 'debt_notice' ? parsePoundsToPiasters(minimum) ?? 0 : undefined,
     });
     await refresh();
     showToast(
@@ -336,7 +341,15 @@ export function SettlementSheet({
         ? 'اتسجل تسليم الكاش للشركة'
         : kind === 'platform_payment'
           ? 'اتسجلت دفعتك للمنصة'
-          : 'اتسجلت المستحقات',
+          : kind === 'wallet_topup'
+            ? 'اتشحن الرصيد'
+            : kind === 'fee_refund'
+              ? 'اتسجل رد الرسم'
+              : kind === 'debt_notice'
+                ? 'اتسجل الإشعار، والـ٣ أيام بتبدأ من دلوقتي'
+                : kind === 'rebate'
+                  ? 'اتسجل الحافز'
+                  : 'اتسجلت المستحقات',
     );
     onClose();
   }
@@ -344,7 +357,15 @@ export function SettlementSheet({
   return (
     <Sheet
       open={open}
-      title={kind === 'handover' ? 'تسليم كاش للشركة' : kind === 'platform_payment' ? 'دفعت للمنصة' : 'مستحقات لسه جاية'}
+      title={
+        kind === 'handover' ? 'تسليم كاش للشركة'
+          : kind === 'platform_payment' ? 'دفعت للمنصة'
+            : kind === 'wallet_topup' ? 'شحن رصيد المحفظة'
+              : kind === 'fee_refund' ? 'رد رسم اتخصم'
+                : kind === 'debt_notice' ? 'إشعار من المنصة'
+                  : kind === 'rebate' ? 'حافز أو بونص'
+                    : 'مستحقات لسه جاية'
+      }
       onClose={onClose}
       footer={
         <>
@@ -357,12 +378,36 @@ export function SettlementSheet({
         {kind === 'handover'
           ? 'المبلغ ده هيقل من كاش الشركة اللي معاك، ومش بيتحسب مصروف عليك.'
           : kind === 'platform_payment'
-            ? 'المبلغ اللي سددته للمنصة (فوري، ميزة، أو ڤودافون كاش). بيقلل اللي عليك، ومش بيتحسب مصروف.'
-            : 'فلوس كارت المنصة بتحوّلها لك بعدين. بتتحسب مستحقة لحد ما تستلمها.'}
+            ? 'المبلغ اللي سددته للمنصة. بيقلل اللي عليك، ومش بيتحسب مصروف.'
+            : kind === 'wallet_topup'
+              ? `الشحن بيطلع من الكاش ويدخل رصيدك. ${facts?.minTopUp ? `أقل شحن ${formatMoney(facts.minTopUp)} جنيه.` : ''}`
+              : kind === 'fee_refund'
+                ? 'رحلة مااتمتش أو اتلغت قبل ما تبدأ: الرسم بيرجع للرصيد، ومش دخل جديد.'
+                : kind === 'debt_notice'
+                  ? 'سجّل الإشعار اللي المنصة بعتته. الـ٣ أيام بتبدأ من وقت الإشعار ده، مش من رقم إحنا حسبناه.'
+                  : kind === 'rebate'
+                    ? 'حافز أو بونص نزل لك. بيتحسب دخل زيادة، مش عمولة أقل على الأوردر.'
+                    : 'فلوس كارت المنصة بتحوّلها لك بعدين. بتتحسب مستحقة لحد ما تستلمها.'}
       </p>
       <Field label="المبلغ (جنيه)" error={error}>
         <input className="input input-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" autoFocus />
       </Field>
+      {kind === 'wallet_topup' ? (
+        <Field label="طريقة الشحن">
+          <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+            {(facts?.payMethods.length ? facts.payMethods : ['كاش أو فوري', 'كارت', 'محفظة ميزة', 'تحويل بنكي']).map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
+
+      {kind === 'debt_notice' ? (
+        <Field label="الحد الأدنى اللي المنصة قبلته (جنيه)">
+          <input className="input num" inputMode="decimal" value={minimum} onChange={(e) => setMinimum(e.target.value)} placeholder="لو الإشعار قاله" />
+        </Field>
+      ) : null}
+
       {kind === 'receivable' ? (
         <Field label="تاريخ التسوية المتوقع">
           <input className="input" type="date" value={expected} onChange={(e) => setExpected(e.target.value)} />
